@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>導師後台</title>
+<meta name="description" content="寫聯絡簿、發公告、登記缺交、開投票、上傳相簿、管理學生號碼牌。">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+  .wrap { max-width: 1180px; }
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .top img { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--brand-soft); }
+  .top .grow { flex: 1; min-width: 0; }
+  .login { max-width: 440px; margin: 30px auto; }
+  ol.steps { padding-left: 1.4em; margin: 8px 0 0; }
+  ol.steps li { margin: 8px 0; }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 6px; font-size: .88em; word-break: break-all; }
+
+  .layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .layout > main { min-width: 0; }
+  .side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .side button { text-align: left; border: 0; background: none; padding: 10px 14px; border-radius: 11px; font-weight: 700; color: var(--muted); }
+  .side button:hover { background: var(--card); color: var(--ink); }
+  .side button[aria-current] { background: var(--brand); color: var(--brand-ink); }
+  .side .badge { float: right; background: var(--bad); color: #fff; border-radius: 999px; font-size: .75rem; padding: 0 7px; }
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .top h1 { font-size: 1.15rem; }
+    .top .grow { flex-basis: 60%; }
+    .side { position: sticky; top: 0; z-index: 10; flex-direction: row; overflow-x: auto; background: var(--bg); padding: 6px 0; scrollbar-width: none; }
+    .side button { flex: none; padding: 7px 12px; white-space: nowrap; }
+  }
+
+  .sec-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sec-title h2 { margin: 0; }
+  .help { color: var(--muted); font-size: .9rem; margin: 0 0 10px; }
+  .inline { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .inline > * { flex: 1 1 140px; }
+  .inline > .fit { flex: 0 0 auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  td input[type=text] { margin: 0; padding: 6px 8px; }
+
+  /* 座號選擇器 */
+  .sp { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 6px; background: var(--bg); }
+  .sp-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .sp-tools input { width: 170px; margin: 0; padding: 5px 9px; font-size: .9rem; }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px; margin-top: 8px; }
+  .sp-grid button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sp-grid button.on { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .sp-sum { font-size: .86rem; color: var(--muted); margin-top: 6px; }
+
+  /* 缺交表 */
+  .mx { border-collapse: separate; border-spacing: 0; font-size: .88rem; }
+  .mx th, .mx td { border-bottom: 1px solid var(--line); padding: 4px; text-align: center; }
+  .mx thead th { position: sticky; top: 0; background: var(--card); vertical-align: bottom; z-index: 1; }
+  .mx .hwh { min-width: 82px; max-width: 110px; white-space: normal; font-weight: 700; color: var(--ink); }
+  .mx .hwh button { border: 0; background: none; padding: 0; font-weight: 700; color: var(--brand); text-align: center; line-height: 1.3; }
+  .mx .hwh small { display: block; font-weight: 400; color: var(--muted); }
+  .mx .stu { text-align: left; white-space: nowrap; position: sticky; left: 0; background: var(--card); }
+  .mx td.c button { width: 40px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); font-size: .9rem; }
+  .mx td.c button.missing { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); font-weight: 800; }
+  .mx td.c button.late { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .mx td.c button.excused { color: var(--muted); }
+  .mx td.c button.done { color: var(--ok); }
+  .mx td.c button.pending { color: var(--muted); }
+  .mx td.c button.dirty { outline: 2px solid var(--accent); }
+  .mx tr.sel td { background: var(--brand-soft); }
+  .mx .cnt { font-weight: 800; color: var(--bad); }
+  .bulk { position: sticky; bottom: 10px; z-index: 5; margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 14px; }
+  .bulk .btn { min-height: 38px; }
+
+  .list-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .list-item:last-child { border-bottom: 0; }
+  .list-item .grow { flex: 1; min-width: 0; }
+  .list-item.off { opacity: .5; }
+  .cb-row { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+  .cb-row select { width: 100px; flex: none; margin: 0; }
+  .cb-row input { margin: 0; }
+  .cb-row .x { flex: none; border: 0; background: none; color: var(--bad); font-size: 1.2rem; width: 36px; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--brand); }
+  .share { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
+  .share .qr { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .share .qr svg { display: block; width: 100%; height: auto; }
+  .url-box { display: flex; gap: 8px; margin-top: 6px; }
+  .url-box input { margin: 0; font-size: .85rem; }
+  @media (max-width: 600px) { .share { grid-template-columns: 1fr; } .share .qr { max-width: 180px; } }
+
+  .bars .bar { margin-top: 6px; } .bars .l { display: flex; justify-content: space-between; font-size: .9rem; }
+  .bars .track { height: 10px; border-radius: 5px; background: var(--bg); overflow: hidden; } .bars .fill { height: 100%; background: var(--brand); }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
+  .thumbs label { position: relative; display: block; aspect-ratio: 4/3; border-radius: 10px; overflow: hidden; background: var(--bg); cursor: pointer; }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; }
+  .thumbs input { position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; }
+  .thumbs label:has(input:checked) { outline: 3px solid var(--bad); }
+  .progress { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin-top: 8px; } .progress div { height: 100%; background: var(--brand); width: 0; transition: width .2s; }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 10px 20px; border-radius: 12px; font-weight: 700; z-index: 90; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast.err { background: var(--bad); }
+
+  /* 號碼牌列印 */
+  #print-area { display: none; }
+  @media print {
+    body { background: #fff; }
+    .wrap, .toast, #modal-root { display: none !important; }
+    #print-area { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6mm; padding: 4mm; }
+    .pcard { border: 1.5px dashed #333; border-radius: 4mm; padding: 4mm; display: grid; grid-template-columns: 1fr 26mm; gap: 3mm; align-items: center; break-inside: avoid; color: #000; }
+    .pcard .n { font-size: 30pt; font-weight: 900; line-height: 1; color: #1d4ed8; }
+    .pcard .nm { font-size: 13pt; font-weight: 700; margin-top: 1mm; }
+    .pcard .pw { font-size: 11pt; margin-top: 2mm; } .pcard .pw b { font-size: 15pt; letter-spacing: 1px; font-family: monospace; }
+    .pcard .cls { font-size: 8.5pt; color: #555; margin-top: 1mm; }
+    .pcard svg { width: 26mm; height: 26mm; }
+    @page { margin: 8mm; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <img src="assets/avatar.jpg" alt="">
+    <div class="grow"><h1 id="title">導師後台</h1><div class="muted small" id="subtitle"></div></div>
+    <a class="btn mini" id="site-link" target="_blank" rel="noopener">看班級網站</a>
+    <button class="btn mini" id="logout" hidden>登出</button>
+  </div>
+
+  <section id="choose" class="card login" hidden>
+    <h2>要管理哪一班？</h2>
+    <label class="field" for="cls-in">班級代號</label><input type="text" id="cls-in" inputmode="numeric" maxlength="3" placeholder="例如 705">
+    <div class="row-btns"><button class="btn primary" id="cls-go">前往</button><a class="link-btn" href="admin.html?c=705&demo=1">先看示範</a></div>
+  </section>
+
+  <!-- 第一次設定 -->
+  <section id="setup" class="card" hidden>
+    <h2>第一次使用：連到你的 Google 試算表</h2>
+    <p class="muted">班上的資料（學生名單、密碼、缺交、照片）只存在你自己的 Google 試算表和雲端硬碟，網站上不會公開。設定一次約 5 分鐘。想先看看？<a id="demo-link">開示範模式</a>（密碼 demo）。</p>
+    <ol class="steps">
+      <li>開一份新的 <a href="https://sheets.new" target="_blank" rel="noopener">Google 試算表</a>，取名例如「<span class="cls-code"></span> 班級網站」。</li>
+      <li>上方選單「擴充功能 → Apps Script」，把裡面原本的程式全部刪掉。</li>
+      <li>按這裡 <button class="btn mini" id="copy-script">複製後台程式</button>，回到 Apps Script 貼上。<div id="script-fallback" hidden><textarea id="script-text" readonly style="min-height:160px;font-family:monospace;font-size:.8rem"></textarea></div></li>
+      <li>找到 <code>ADMIN_PASSWORD = '請改成你的密碼'</code> 那一行，把引號裡改成你自己的導師密碼，按磁碟片圖示儲存。</li>
+      <li>右上「部署 → 新增部署作業」，左邊齒輪選「網頁應用程式」。執行身分選「<b>我</b>」，誰可以存取選「<b>所有人</b>」，按「部署」。</li>
+      <li>第一次會要求授權（試算表與雲端硬碟，相簿照片放在你的雲端硬碟）：選你的帳號 → 看到「Google 尚未驗證這個應用程式」按「進階 → 前往…（不安全）」→ 允許。這是你自己的程式，不用擔心。</li>
+      <li>複製「網頁應用程式」網址（<code>https://script.google.com/macros/s/…/exec</code>），貼在下面，按「連線」。</li>
+    </ol>
+    <label class="field" for="api-input">網頁應用程式網址</label>
+    <input type="url" id="api-input" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off">
+    <div id="setup-msg" class="msg err" hidden></div>
+    <div class="row-btns"><button class="btn primary" id="api-save">連線</button><button class="btn" id="api-cancel" hidden>取消</button></div>
+  </section>
+
+  <form id="login" class="card login" hidden>
+    <h2>導師登入</h2>
+    <label class="field" for="pw">密碼<span class="hint">Apps Script 裡設定的 ADMIN_PASSWORD</span></label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <div id="login-msg" class="msg err" hidden></div>
+    <div class="row-btns"><button class="btn primary" type="submit" id="login-btn">登入</button><button type="button" class="link-btn" id="change-api">換一份試算表</button></div>
+  </form>
+
+  <div id="panel" class="layout" hidden>
+    <nav class="side" id="side"></nav>
+    <main id="view"></main>
+  </div>
+
+  <footer class="site-foot">
+    <img src="assets/avatar.jpg" alt="">
+    <span>徐丙忠Ericson 製作</span>
+    <span id="views" hidden></span>
+  </footer>
+</div>
+<div id="print-area"></div>
+<div id="modal-root"></div>
+
+<script src="assets/vendor/qrcode.min.js"></script>
+<script src="timetable.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<script>
+(function () {
+  const { esc, CLS, seatList, seatText } = CS;
+  const $ = id => document.getElementById(id);
+  const PW_KEY = "cs-admin-" + CLS;
+  let pw = "", D = null, tab = "home";
+  CS.countViews($("views"));
+
+  if (!CLS) {
+    $("choose").hidden = false; $("site-link").hidden = true;
+    const go = () => { const c = $("cls-in").value.trim(); if (/^\d{3}$/.test(c)) location.search = "?c=" + c; };
+    $("cls-go").onclick = go; $("cls-in").onkeydown = e => { if (e.key === "Enter") go(); };
+    return;
+  }
+  const info = CS.classInfo(CLS);
+  $("title").textContent = `${CLS} 導師後台` + (CS.DEMO ? "（示範，密碼 demo）" : "");
+  $("site-link").href = CS.link("index.html");
+  document.querySelectorAll(".cls-code").forEach(e => e.textContent = CLS);
+  $("demo-link").href = `admin.html?c=${CLS}&demo=1`;
+
+  function pwGet() { return CS.sstore(PW_KEY) || ""; }
+  function pwSet(v) { CS.sstore(PW_KEY, v || null); }
+  function view(id) { for (const s of ["setup", "login", "panel"]) $(s).hidden = s !== id; $("logout").hidden = id !== "panel"; }
+  let toastT = 0;
+  function toast(text, bad) {
+    let t = document.querySelector(".toast"); if (!t) { t = document.createElement("div"); document.body.appendChild(t); }
+    t.className = "toast" + (bad ? " err" : ""); t.textContent = text; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), bad ? 5000 : 2200);
+  }
+  async function act(op, extra, okText) {
+    try {
+      const r = await CS.post(Object.assign({ action: "admin", password: pw, op }, extra || {}));
+      if (r.students) D = r;
+      if (okText !== false) toast(okText || "已儲存 ✓");
+      return r;
+    } catch (err) { toast(err.message, true); throw err; }
+  }
+  async function busy(btn, fn) { const t = btn.textContent; btn.disabled = true; btn.textContent = "儲存中…"; try { await fn(); } catch (e) {} finally { btn.disabled = false; btn.textContent = t; } }
+
+  /* ---------- 連線與登入 ---------- */
+  $("copy-script").onclick = async () => {
+    try {
+      const t = await (await fetch("apps-script.gs", { cache: "no-store" })).text();
+      $("script-text").value = t;
+      await navigator.clipboard.writeText(t); toast("已複製，回到 Apps Script 貼上");
+    } catch (e) { $("script-fallback").hidden = false; $("script-text").select(); toast("請全選下面的程式碼再複製", true); }
+  };
+  $("api-save").onclick = async () => {
+    const u = $("api-input").value.trim(), m = $("setup-msg");
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u)) { m.textContent = "網址看起來不對，應該是 https://script.google.com/macros/s/……/exec"; m.hidden = false; return; }
+    $("api-save").disabled = true; $("api-save").textContent = "連線中…";
+    try { const r = await fetch(u + "?t=" + Date.now()); const j = await r.json(); if (!j.ok) throw new Error(j.error || "讀不到"); CS.setApi(u); location.reload(); }
+    catch (e) { m.textContent = "連不上：請確認部署時「誰可以存取」選的是「所有人」。（" + e.message + "）"; m.hidden = false; }
+    $("api-save").disabled = false; $("api-save").textContent = "連線";
+  };
+  $("api-cancel").onclick = () => view("login");
+  $("change-api").onclick = () => { $("api-input").value = CS.api(); $("api-cancel").hidden = false; view("setup"); };
+  $("login").onsubmit = async e => {
+    e.preventDefault();
+    const p = $("pw").value; if (!p) return;
+    $("login-btn").disabled = true; $("login-btn").textContent = "登入中…";
+    try { D = await CS.post({ action: "admin", password: p, op: "all" }); pw = p; pwSet(p); enter(); }
+    catch (err) { $("login-msg").textContent = err.message; $("login-msg").hidden = false; }
+    $("login-btn").disabled = false; $("login-btn").textContent = "登入";
+  };
+  $("logout").onclick = () => { pwSet(""); pw = ""; D = null; view("login"); $("pw").value = ""; };
+
+  async function boot() {
+    if (!CS.api()) { view("setup"); return; }
+    const p = pwGet();
+    if (p) { try { D = await CS.post({ action: "admin", password: p, op: "all" }); pw = p; return enter(); } catch (e) { pwSet(""); } }
+    view("login"); if (CS.DEMO) $("pw").value = "demo";
+  }
+  function enter() { view("panel"); tab = (location.hash.slice(1) || "home"); if (!TABS.some(t => t[0] === tab)) tab = "home"; render(); }
+
+  /* ---------- 分頁 ---------- */
+  const TABS = [["home", "🏠 總覽"], ["contact", "📒 聯絡簿"], ["posts", "📌 公佈欄"], ["hw", "📚 作業與缺交"], ["msgs", "📢 個人叮嚀"], ["polls", "🗳️ 投票"], ["album", "📷 相簿"], ["students", "🔢 學生與號碼牌"], ["settings", "⚙️ 設定"]];
+  function render() {
+    location.hash = tab === "home" ? "" : tab;
+    const s = D.settings;
+    $("subtitle").textContent = `${s.className || info.name}・導師 ${s.teacher || info.tutor || "（未設定）"}・學生 ${D.students.length} 人`;
+    const missCount = missingTotal();
+    $("side").innerHTML = TABS.map(([k, v]) => `<button data-t="${k}"${k === tab ? " aria-current" : ""}>${v}${k === "hw" && missCount ? `<span class="badge">${missCount}</span>` : ""}</button>`).join("");
+    $("side").querySelectorAll("button").forEach(b => b.onclick = () => { tab = b.dataset.t; render(); window.scrollTo({ top: 0 }); });
+    ({ home, contact, posts, hw, msgs, polls, album, students, settings })[tab]();
+  }
+  const V = () => $("view");
+  const seats = () => D.students.map(s => s.seat);
+  const nameOf = s => (D.students.find(x => x.seat === s) || {}).name || "";
+  function statusOf(h, seat) {
+    if (h.excused.includes(seat)) return "excused"; if (h.late.includes(seat)) return "late";
+    if (h.missing.includes(seat)) return "missing"; return h.checked ? "done" : "pending";
+  }
+  function missingTotal() { return D.hw.reduce((n, h) => n + h.missing.length, 0); }
+  function subjects() {
+    const set = new Set(["國文", "英語", "數學", "自然", "社會"]);
+    (info.grid || []).forEach(r => r.forEach(c => { if (c && !/自我領導|社團/.test(c[0])) set.add(c[0]); }));
+    D.hw.forEach(h => h.subject && set.add(h.subject));
+    return [...set];
+  }
+
+  /* ---------- 座號選擇器：一次選很多人 ---------- */
+  function seatPicker(el, initial, opts) {
+    opts = opts || {};
+    let sel = new Set(initial && initial.length ? initial : (opts.allIfEmpty ? seats() : []));
+    el.className = "sp";
+    el.innerHTML = `<div class="sp-tools">
+        <button type="button" class="btn mini" data-q="all">全班</button><button type="button" class="btn mini" data-q="none">清除</button>
+        <button type="button" class="btn mini" data-q="odd">單號</button><button type="button" class="btn mini" data-q="even">雙號</button><button type="button" class="btn mini" data-q="inv">反選</button>
+        <input type="text" placeholder="輸入座號，例：1-5, 8 12" aria-label="輸入座號"><button type="button" class="btn mini" data-q="txt">選取</button></div>
+      <div class="sp-grid"></div><div class="sp-sum"></div>`;
+    const grid = el.querySelector(".sp-grid"), sum = el.querySelector(".sp-sum"), txt = el.querySelector("input");
+    function draw() {
+      grid.innerHTML = seats().map(s => `<button type="button" data-s="${s}" class="${sel.has(s) ? "on" : ""}" title="${esc(nameOf(s))}">${s}</button>`).join("") || `<span class="muted small">請先到「學生與號碼牌」建立名單</span>`;
+      grid.querySelectorAll("button").forEach(b => b.onclick = () => { const s = +b.dataset.s; sel.has(s) ? sel.delete(s) : sel.add(s); draw(); });
+      const all = seats().length && seats().every(s => sel.has(s));
+      sum.textContent = all ? `已選：全班 ${sel.size} 人` : sel.size ? `已選 ${sel.size} 人：${seatText([...sel])} 號` : "還沒選人";
+      if (opts.onChange) opts.onChange();
+    }
+    el.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+      const q = b.dataset.q, all = seats();
+      if (q === "all") sel = new Set(all); else if (q === "none") sel = new Set();
+      else if (q === "odd") sel = new Set(all.filter(s => s % 2)); else if (q === "even") sel = new Set(all.filter(s => !(s % 2)));
+      else if (q === "inv") sel = new Set(all.filter(s => !sel.has(s)));
+      else if (q === "txt") { seatList(txt.value).forEach(s => all.includes(s) && sel.add(s)); txt.value = ""; }
+      draw();
+    });
+    txt.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); el.querySelector('[data-q="txt"]').click(); } };
+    draw();
+    return { get: () => [...sel].sort((a, b) => a - b), isAll: () => seats().length > 0 && seats().every(s => sel.has(s)), set(v) { sel = new Set(v); draw(); } };
+  }
+  /* 全班 → 存成空白（之後新增的同學也算在內） */
+  const targetOf = p => p.isAll() ? [] : p.get();
+
+  function modal(html) { $("modal-root").innerHTML = `<div class="modal" id="mbg"><div class="card" style="max-width:560px">${html}</div></div>`; $("mbg").onclick = e => { if (e.target.id === "mbg") closeModal(); }; }
+  function closeModal() { $("modal-root").innerHTML = ""; }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+  function confirmBtn(btn, text, fn) {
+    if (btn.dataset.armed) { fn(); return; }
+    const t = btn.textContent; btn.dataset.armed = 1; btn.textContent = text || "再按一次確定"; btn.classList.add("danger");
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = t; } }, 3500);
+  }
+
+  /* ---------- 總覽 ---------- */
+  function home() {
+    const today = CS.today(), tc = D.contact.find(c => c.date === today);
+    const stu = seats().map(s => ({ s, n: D.hw.filter(h => h.missing.includes(s)).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    const unchecked = D.hw.filter(h => !h.checked);
+    const openPolls = D.polls.filter(p => p.status === "open");
+    const url = CS.link("index.html");
+    V().innerHTML = `
+      <section class="card"><h2>今天要做的事</h2>
+        <div class="stat-row">
+          <div class="stat"><b>${tc ? "✓" : "—"}</b>${tc ? `今天的聯絡簿已寫（${tc.items.length} 項）` : "今天的聯絡簿還沒寫"}</div>
+          <div class="stat"><b>${unchecked.length}</b>份作業還沒登記缺交</div>
+          <div class="stat"><b style="color:var(--bad)">${missingTotal()}</b>筆缺交（${stu.length} 位同學）</div>
+          <div class="stat"><b>${openPolls.length}</b>個投票進行中</div>
+        </div>
+        <div class="row-btns"><button class="btn primary" data-go="contact">📒 寫今天的聯絡簿</button><button class="btn" data-go="hw">📚 新增作業／登記缺交</button><button class="btn" data-go="posts">📌 發公告</button><button class="btn" data-go="msgs">📢 叮嚀幾位同學</button></div>
+      </section>
+      <section class="card"><h2>缺交比較多的同學</h2>
+        ${stu.length ? `<div class="table-wrap"><table><tr><th>座號</th><th>姓名</th><th>缺交</th><th>項目</th></tr>${stu.slice(0, 10).map(x => `<tr><td>${x.s}</td><td>${esc(nameOf(x.s))}</td><td><b style="color:var(--bad)">${x.n}</b></td><td class="small">${D.hw.filter(h => h.missing.includes(x.s)).map(h => esc(h.title)).join("、")}</td></tr>`).join("")}</table></div>
+        <div class="row-btns"><button class="btn mini" id="copy-miss">複製缺交名單（貼到 LINE）</button><button class="btn mini" id="notify-miss">一鍵叮嚀缺交的同學</button></div>` : `<p class="muted">目前沒有缺交 🎉</p>`}
+      </section>
+      <section class="card"><h2>班級網站網址</h2>
+        <div class="share"><div class="qr">${qrSvg(url)}</div><div>
+          <div class="url-box"><input type="text" readonly value="${esc(url)}" id="url1"><button class="btn" id="copy-url">複製</button></div>
+          <p class="help" style="margin-top:8px">給學生和家長的網址。學生點自己的號碼牌、輸入密碼，就能查自己的缺交和投票。號碼牌在「🔢 學生與號碼牌」列印，每張都有自己的 QR Code。</p>
+        </div></div>
+      </section>`;
+    V().querySelectorAll("[data-go]").forEach(b => b.onclick = () => { tab = b.dataset.go; render(); });
+    $("copy-url").onclick = () => copy(url);
+    if ($("copy-miss")) {
+      $("copy-miss").onclick = () => copy(missText());
+      $("notify-miss").onclick = () => {
+        tab = "msgs"; render();
+        $("m-text").value = "你還有作業沒交，請盡快補交給老師喔！可以到班級網站「缺交查詢」看是哪幾份。";
+        msgPicker.set(stu.map(x => x.s));
+      };
+    }
+  }
+  function missText() {
+    const lines = [`【${CLS} 缺交名單】${CS.today()}`];
+    D.hw.filter(h => h.missing.length).forEach(h => lines.push(`・${h.title}：${h.missing.join("、")} 號`));
+    return lines.join("\n");
+  }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); toast("已複製"); } catch (e) { modal(`<h2>請手動複製</h2><textarea style="min-height:200px">${esc(t)}</textarea><div class="row-btns"><button class="btn" onclick="this.closest('.modal').remove()">關閉</button></div>`); } }
+  function qrSvg(text) {
+    if (typeof qrcode !== "function") return "";
+    const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make();
+    const n = q.getModuleCount(); let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+
+  /* ---------- 聯絡簿 ---------- */
+  const KINDS = Object.keys(CS.KINDS);
+  let cbDate = "";
+  function contact() {
+    if (!cbDate) cbDate = CS.today();
+    const cur = D.contact.find(c => c.date === cbDate);
+    V().innerHTML = `<section class="card">
+      <div class="sec-title"><h2>📒 聯絡簿</h2><div class="inline" style="max-width:220px"><input type="date" id="cb-date" value="${cbDate}" style="margin:0"></div></div>
+      <p class="help">一行一項。學生和家長在網站上就看得到。${cur ? `<b>這天已經寫過了</b>，修改後按儲存。` : ""}</p>
+      <div id="cb-rows"></div>
+      <div class="row-btns">${KINDS.map(k => `<button class="btn mini" data-add="${k}">＋${CS.KINDS[k]} ${k}</button>`).join("")}</div>
+      <div class="row-btns"><button class="btn mini" id="cb-hw">帶入今天新增的作業</button><button class="btn mini" id="cb-prev">複製前一次的內容</button></div>
+      <div class="row-btns"><button class="btn primary" id="cb-save">儲存聯絡簿</button>${cur ? `<button class="btn danger" id="cb-del">刪除這天</button>` : ""}</div>
+    </section>
+    <section class="card"><h2>最近的聯絡簿</h2>${D.contact.slice(0, 15).map(c => `<div class="list-item"><div class="grow"><b>${CS.dateLabel(c.date)}</b><div class="small muted">${c.items.map(x => esc(x.k + "：" + x.t)).join("　")}</div></div><button class="btn mini" data-d="${c.date}">編輯</button></div>`).join("") || `<p class="muted">還沒有</p>`}</section>`;
+    const rows = $("cb-rows");
+    function addRow(k, t) {
+      const r = document.createElement("div"); r.className = "cb-row";
+      r.innerHTML = `<select aria-label="類別">${KINDS.map(x => `<option${x === k ? " selected" : ""}>${x}</option>`).join("")}</select><input type="text" placeholder="內容，例如：數學習作 p.30–32" value="${esc(t || "")}"><button class="x" type="button" aria-label="刪除這行">✕</button>`;
+      r.querySelector(".x").onclick = () => r.remove();
+      r.querySelector("input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addRow(r.querySelector("select").value).querySelector("input").focus(); } };
+      rows.appendChild(r); return r;
+    }
+    const items = cur ? cur.items : [];
+    items.forEach(x => addRow(x.k, x.t)); if (!items.length) { addRow("作業"); addRow("作業"); addRow("考試"); addRow("叮嚀"); }
+    V().querySelectorAll("[data-add]").forEach(b => b.onclick = () => addRow(b.dataset.add).querySelector("input").focus());
+    $("cb-date").onchange = e => { cbDate = e.target.value || CS.today(); contact(); };
+    $("cb-hw").onclick = () => {
+      const t = CS.today(); const list = D.hw.filter(h => String(h.created).slice(0, 10) === t);
+      if (!list.length) return toast("今天還沒有新增作業", true);
+      [...rows.children].forEach(r => { if (!r.querySelector("input").value.trim()) r.remove(); });
+      list.forEach(h => addRow("作業", (h.subject ? h.subject + " " : "") + h.title + (h.target.length ? `（${seatText(h.target)} 號）` : "")));
+    };
+    $("cb-prev").onclick = () => {
+      const p = D.contact.find(c => c.date < cbDate); if (!p) return toast("沒有前一次的聯絡簿", true);
+      rows.innerHTML = ""; p.items.forEach(x => addRow(x.k, x.t));
+    };
+    $("cb-save").onclick = e => busy(e.target, async () => {
+      const items = [...rows.children].map(r => ({ k: r.querySelector("select").value, t: r.querySelector("input").value.trim() })).filter(x => x.t);
+      if (!items.length) return toast("還沒有寫內容", true);
+      await act("contact.save", { item: { id: cur && cur.id, date: cbDate, items } }); contact();
+    });
+    if ($("cb-del")) $("cb-del").onclick = e => confirmBtn(e.target, "確定刪除？", () => act("contact.del", { id: cur.id }, "已刪除").then(contact));
+    V().querySelectorAll("[data-d]").forEach(b => b.onclick = () => { cbDate = b.dataset.d; contact(); window.scrollTo({ top: 0 }); });
+  }
+
+  /* ---------- 公佈欄 ---------- */
+  function posts(edit) {
+    const p = edit || {};
+    const list = D.posts.slice().sort((a, b) => (b.pin - a.pin) || b.time.localeCompare(a.time));
+    V().innerHTML = `<section class="card"><h2>${p.id ? "修改公告" : "📌 發一則公告"}</h2>
+      <label class="field" for="p-title">標題</label><input type="text" id="p-title" maxlength="60" value="${esc(p.title || "")}">
+      <label class="field" for="p-body">內容<span class="hint">可以貼網址，會自動變成連結</span></label><textarea id="p-body" style="min-height:130px">${esc(p.body || "")}</textarea>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="p-pin"${p.pin ? " checked" : ""} style="width:20px;height:20px"> 📍 置頂</label>
+      <div class="row-btns"><button class="btn primary" id="p-save">${p.id ? "儲存修改" : "發布"}</button>${p.id ? `<button class="btn" id="p-cancel">取消</button>` : ""}</div></section>
+      <section class="card"><h2>所有公告（${list.length}）</h2>${list.map(x => `<div class="list-item${x.hidden ? " off" : ""}"><div class="grow"><b>${x.pin ? "📍 " : ""}${esc(x.title)}</b>${x.hidden ? ` <span class="tag excused">已隱藏</span>` : ""}<div class="small muted">${esc(x.time)}</div></div>
+        <button class="btn mini" data-e="${x.id}">修改</button><button class="btn mini" data-h="${x.id}">${x.hidden ? "顯示" : "隱藏"}</button><button class="btn mini danger" data-x="${x.id}">刪除</button></div>`).join("") || `<p class="muted">還沒有公告</p>`}</section>`;
+    $("p-save").onclick = e => busy(e.target, async () => { await act("post.save", { item: Object.assign({}, p, { title: $("p-title").value, body: $("p-body").value, pin: $("p-pin").checked }) }, p.id ? "已儲存" : "已發布 ✓"); posts(); });
+    if ($("p-cancel")) $("p-cancel").onclick = () => posts();
+    const find = id => D.posts.find(x => x.id === id);
+    V().querySelectorAll("[data-e]").forEach(b => b.onclick = () => { posts(find(b.dataset.e)); window.scrollTo({ top: 0 }); });
+    V().querySelectorAll("[data-h]").forEach(b => b.onclick = () => { const x = find(b.dataset.h); act("post.save", { item: Object.assign({}, x, { hidden: !x.hidden }) }).then(() => posts()); });
+    V().querySelectorAll("[data-x]").forEach(b => b.onclick = () => confirmBtn(b, "確定？", () => act("post.del", { id: b.dataset.x }, "已刪除").then(() => posts())));
+  }
+
+  /* ---------- 作業與缺交 ---------- */
+  let hwShowAll = false, pending = {}, selRows = new Set(), selCols = new Set(), hwPicker = null;
+  const CYCLE = { done: "missing", pending: "missing", missing: "late", late: "excused", excused: "done" };
+  const ICON = { done: "✓", pending: "·", missing: "✗", late: "補", excused: "免" };
+  function hw() {
+    const subs = subjects();
+    const tomorrow = CS.today(1);
+    V().innerHTML = `<section class="card"><h2>📚 派發作業</h2>
+      <p class="help">新增的作業會出現在每位對象學生的「缺交查詢」裡（狀態：待交）。收作業後在下面的表格登記誰沒交。</p>
+      <div class="inline">
+        <label style="flex:0 0 130px">科目<select id="h-sub">${subs.map(s => `<option>${esc(s)}</option>`).join("")}<option value="">（其他／不填）</option></select></label>
+        <label style="flex:2 1 220px">作業名稱<input type="text" id="h-title" maxlength="60" placeholder="例如：習作 p.30–32"></label>
+        <label style="flex:0 0 170px">截止日<input type="date" id="h-due" value="${tomorrow}"></label>
+      </div>
+      <details style="margin-top:10px"><summary>📋 一次新增很多份（一行一份）</summary>
+        <p class="help" style="margin-top:6px">每行開頭寫科目、空格、作業名稱。例如：<br><code>數學 習作 p.30–32</code><br><code>英語 L3 單字抄寫兩遍</code></p>
+        <textarea id="h-many" placeholder="數學 習作 p.30–32&#10;英語 L3 單字抄寫兩遍"></textarea></details>
+      <label class="field">派給誰<span class="hint">預設全班；也可以只派給幾位同學（例如補考、分組作業）</span></label><div id="h-target"></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="h-cb" checked style="width:20px;height:20px"> 同時寫進今天的聯絡簿</label>
+      <div class="row-btns"><button class="btn primary" id="h-add">派發作業</button></div>
+    </section>
+    <section class="card"><div class="sec-title"><h2>✗ 登記缺交</h2>
+        <div class="row-btns" style="margin:0"><button class="btn mini" id="h-toggle">${hwShowAll ? "只看最近 8 份" : "顯示全部作業"}</button><button class="btn mini" id="h-copy">複製缺交名單</button><button class="btn mini" id="h-csv">下載 Excel（CSV）</button></div></div>
+      <p class="help"><b>點格子</b>切換：✓已交 → ✗缺交 → 補 補交 → 免 免交。改完按「儲存變更」。<br><b>一次改很多格</b>：勾選左邊的學生和上面的作業，再按下方的按鈕。<br><b>最快</b>：按作業名稱，直接輸入沒交的座號（例如 <code>3 7 15-17</code>），其他人自動算已交。</p>
+      <div id="mx-wrap" class="table-wrap"></div>
+      <div class="bulk" id="bulk" hidden></div>
+    </section>`;
+    hwPicker = seatPicker($("h-target"), [], { allIfEmpty: true });
+    $("h-add").onclick = e => busy(e.target, async () => {
+      const target = targetOf(hwPicker), due = $("h-due").value;
+      let items = [];
+      const many = $("h-many").value.trim();
+      if (many) items = many.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\S{1,6})\s+(.+)$/); return m && subs.includes(m[1]) ? { subject: m[1], title: m[2] } : { subject: "", title: l }; });
+      if ($("h-title").value.trim()) items.unshift({ subject: $("h-sub").value, title: $("h-title").value.trim() });
+      if (!items.length) return toast("請寫作業名稱", true);
+      if (!target.length && !hwPicker.isAll()) return toast("請選要派給誰", true);
+      items = items.map(x => Object.assign(x, { due, target, checked: false, missing: [], late: [], excused: [] }));
+      await act("hw.save", { items }, `已派發 ${items.length} 份作業 ✓`);
+      if ($("h-cb").checked) {
+        const t = CS.today(), cur = D.contact.find(c => c.date === t);
+        const add = items.map(x => ({ k: "作業", t: (x.subject ? x.subject + " " : "") + x.title + (target.length ? `（${seatText(target)} 號）` : "") }));
+        await act("contact.save", { item: { id: cur && cur.id, date: t, items: (cur ? cur.items : []).concat(add) } }, "已派發，也寫進今天的聯絡簿 ✓");
+      }
+      render();
+    });
+    $("h-toggle").onclick = () => { hwShowAll = !hwShowAll; hw(); };
+    $("h-copy").onclick = () => copy(missText());
+    $("h-csv").onclick = downloadCsv;
+    drawMatrix();
+  }
+  function hwList() { const l = D.hw.slice().sort((a, b) => String(b.created).localeCompare(String(a.created))); return hwShowAll ? l : l.slice(0, 8); }
+  function cellStatus(h, s) { const k = h.id + ":" + s; return pending[k] || statusOf(h, s); }
+  function drawMatrix() {
+    const list = hwList(), ss = seats();
+    if (!ss.length) { $("mx-wrap").innerHTML = `<p class="muted">請先到「🔢 學生與號碼牌」建立學生名單。</p>`; return; }
+    if (!list.length) { $("mx-wrap").innerHTML = `<p class="muted">還沒有作業，先在上面派發一份。</p>`; return; }
+    const head = `<tr><th class="stu"><label><input type="checkbox" id="mx-all"> 座號 姓名</label></th><th>缺交</th>${list.map(h => `<th class="hwh"><input type="checkbox" data-col="${h.id}"${selCols.has(h.id) ? " checked" : ""} aria-label="選這份作業"><br><button data-hw="${h.id}" title="按這裡輸入缺交座號或修改">${esc(h.title)}</button><small>${esc(h.subject || "")}${h.due ? " " + h.due.slice(5).replace("-", "/") : ""}${h.checked ? "" : "・未登記"}</small></th>`).join("")}</tr>`;
+    const body = ss.map(s => {
+      const n = D.hw.filter(h => cellStatusAll(h, s) === "missing").length;
+      return `<tr class="${selRows.has(s) ? "sel" : ""}"><td class="stu"><label><input type="checkbox" data-row="${s}"${selRows.has(s) ? " checked" : ""}> <b>${s}</b> ${esc(nameOf(s))}</label></td><td class="cnt">${n || ""}</td>${list.map(h => {
+        const inT = !h.target.length || h.target.includes(s);
+        if (!inT) return `<td class="c"></td>`;
+        const st = cellStatus(h, s), dirty = pending[h.id + ":" + s];
+        return `<td class="c"><button class="${st}${dirty ? " dirty" : ""}" data-c="${h.id}:${s}" aria-label="${s}號 ${esc(h.title)}">${ICON[st]}</button></td>`;
+      }).join("")}</tr>`;
+    }).join("");
+    $("mx-wrap").innerHTML = `<table class="mx"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    $("mx-wrap").querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+      const [id, s] = b.dataset.c.split(":"), h = D.hw.find(x => x.id === id), k = id + ":" + s;
+      const next = CYCLE[cellStatus(h, +s)];
+      if (next === statusOf(h, +s) && h.checked) delete pending[k]; else pending[k] = next;
+      drawMatrix();
+    });
+    $("mx-wrap").querySelectorAll("[data-row]").forEach(c => c.onchange = () => { c.checked ? selRows.add(+c.dataset.row) : selRows.delete(+c.dataset.row); drawMatrix(); });
+    $("mx-wrap").querySelectorAll("[data-col]").forEach(c => c.onchange = () => { c.checked ? selCols.add(c.dataset.col) : selCols.delete(c.dataset.col); drawMatrix(); });
+    $("mx-all").checked = ss.every(s => selRows.has(s));
+    $("mx-all").onchange = e => { selRows = e.target.checked ? new Set(ss) : new Set(); drawMatrix(); };
+    $("mx-wrap").querySelectorAll("[data-hw]").forEach(b => b.onclick = () => hwModal(D.hw.find(x => x.id === b.dataset.hw)));
+    drawBulk();
+  }
+  function cellStatusAll(h, s) { if (h.target.length && !h.target.includes(s)) return ""; return cellStatus(h, s); }
+  function drawBulk() {
+    const n = Object.keys(pending).length, bar = $("bulk");
+    const parts = [];
+    if (n) parts.push(`<b>${n} 格已修改</b><button class="btn mini primary" id="bk-save">儲存變更</button><button class="btn mini" id="bk-undo">復原</button>`);
+    if (selRows.size || selCols.size) {
+      parts.push(`<span>已選 ${selRows.size} 位學生 × ${selCols.size} 份作業${!selRows.size ? "（再勾左邊的學生）" : !selCols.size ? "（再勾上面的作業）" : ""}</span>`);
+      if (selRows.size && selCols.size) parts.push(`<button class="btn mini" data-bk="missing">標成 ✗ 缺交</button><button class="btn mini" data-bk="done">標成 ✓ 已交</button><button class="btn mini" data-bk="late">補交</button><button class="btn mini" data-bk="excused">免交</button>`);
+      parts.push(`<button class="btn mini" id="bk-clear">取消勾選</button>`);
+    }
+    bar.hidden = !parts.length; bar.innerHTML = parts.join("");
+    if (n) {
+      $("bk-undo").onclick = () => { pending = {}; drawMatrix(); };
+      $("bk-save").onclick = e => busy(e.target, async () => {
+        const items = [];
+        const byHw = {};
+        Object.entries(pending).forEach(([k, st]) => { const [id, s] = k.split(":"); (byHw[id] = byHw[id] || []).push([+s, st]); });
+        Object.entries(byHw).forEach(([id, ch]) => {
+          const h = JSON.parse(JSON.stringify(D.hw.find(x => x.id === id)));
+          ch.forEach(([s, st]) => { for (const k of ["missing", "late", "excused"]) h[k] = h[k].filter(x => x !== s); if (st !== "done" && st !== "pending") h[st].push(s); });
+          h.checked = true; items.push(h);
+        });
+        await act("hw.save", { items }); pending = {}; render();
+      });
+    }
+    bar.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => busy(b, async () => {
+      if (Object.keys(pending).length) return toast("請先儲存或復原剛剛點的格子", true);
+      await act("hw.bulk", { ids: [...selCols], seats: [...selRows], status: b.dataset.bk }, `已更新 ${selRows.size * selCols.size} 格 ✓`);
+      selRows = new Set(); selCols = new Set(); render();
+    }));
+    if ($("bk-clear")) $("bk-clear").onclick = () => { selRows = new Set(); selCols = new Set(); drawMatrix(); };
+  }
+  function hwModal(h) {
+    const subs = subjects();
+    modal(`<h2>${esc(h.title)}</h2>
+      <label class="field" for="hm-miss">沒交的座號<span class="hint">例：3 7 15-17；其他人自動算「已交」</span></label>
+      <input type="text" id="hm-miss" value="${esc(h.missing.join(" "))}" inputmode="numeric" autocomplete="off">
+      <label class="field" for="hm-late">已補交的座號</label><input type="text" id="hm-late" value="${esc(h.late.join(" "))}" inputmode="numeric">
+      <label class="field" for="hm-ex">免交的座號</label><input type="text" id="hm-ex" value="${esc(h.excused.join(" "))}" inputmode="numeric">
+      <details style="margin-top:12px"><summary>修改作業內容與對象</summary>
+        <div class="inline"><label style="flex:0 0 120px">科目<select id="hm-sub">${subs.concat(subs.includes(h.subject) ? [] : [h.subject]).map(s => `<option${s === h.subject ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+        <label>名稱<input type="text" id="hm-title" value="${esc(h.title)}"></label><label style="flex:0 0 160px">截止日<input type="date" id="hm-due" value="${esc(h.due)}"></label></div>
+        <label class="field">派給誰</label><div id="hm-target"></div></details>
+      <div class="row-btns"><button class="btn primary" id="hm-save">儲存</button><button class="btn" id="hm-x">取消</button><button class="btn danger" id="hm-del" style="margin-left:auto">刪除這份作業</button></div>`);
+    const tp = seatPicker($("hm-target"), h.target, { allIfEmpty: true });
+    $("hm-miss").focus();
+    $("hm-x").onclick = closeModal;
+    $("hm-del").onclick = e => confirmBtn(e.target, "確定刪除？", () => act("hw.del", { id: h.id }, "已刪除").then(() => { closeModal(); render(); }));
+    $("hm-save").onclick = e => busy(e.target, async () => {
+      const item = Object.assign({}, h, { title: $("hm-title").value, subject: $("hm-sub").value, due: $("hm-due").value, target: targetOf(tp),
+        missing: seatList($("hm-miss").value), late: seatList($("hm-late").value), excused: seatList($("hm-ex").value), checked: true });
+      Object.keys(pending).forEach(k => { if (k.startsWith(h.id + ":")) delete pending[k]; });
+      await act("hw.save", { item }); closeModal(); render();
+    });
+  }
+  function downloadCsv() {
+    const list = D.hw.slice().sort((a, b) => String(a.created).localeCompare(String(b.created)));
+    const L = { done: "已交", pending: "待交", missing: "缺交", late: "補交", excused: "免交", "": "" };
+    const rows = [["座號", "姓名", "缺交數", ...list.map(h => (h.subject ? h.subject + " " : "") + h.title)]];
+    seats().forEach(s => rows.push([s, nameOf(s), list.filter(h => cellStatusAll(h, s) === "missing").length, ...list.map(h => L[cellStatusAll(h, s)])]));
+    const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `${CLS}-作業繳交-${CS.today()}.csv`; a.click();
+  }
+
+  /* ---------- 個人叮嚀 ---------- */
+  let msgPicker = null;
+  function msgs() {
+    V().innerHTML = `<section class="card"><h2>📢 傳叮嚀給幾位同學</h2>
+      <p class="help">只有被選到的同學登入「缺交查詢」才看得到（例如：請某幾位同學補交、留下來打掃、帶家長回條）。</p>
+      <label class="field" for="m-text">內容</label><textarea id="m-text" maxlength="1000"></textarea>
+      <label class="field">給誰</label><div id="m-to"></div>
+      <div class="row-btns"><button class="btn primary" id="m-send">送出叮嚀</button></div></section>
+      <section class="card"><h2>已送出的叮嚀</h2>${D.msgs.map(m => `<div class="list-item"><div class="grow">${esc(m.text)}<div class="small muted">${esc(m.time)}・給 ${m.to.length ? seatText(m.to) + " 號（" + m.to.length + " 人）" : "全班"}</div></div><button class="btn mini danger" data-x="${m.id}">刪除</button></div>`).join("") || `<p class="muted">還沒有</p>`}</section>`;
+    msgPicker = seatPicker($("m-to"), []);
+    $("m-send").onclick = e => busy(e.target, async () => {
+      if (!msgPicker.get().length) return toast("請選要給誰", true);
+      await act("msg.save", { item: { text: $("m-text").value, to: targetOf(msgPicker) } }, "已送出 ✓"); msgs();
+    });
+    V().querySelectorAll("[data-x]").forEach(b => b.onclick = () => confirmBtn(b, "確定？", () => act("msg.del", { id: b.dataset.x }, "已刪除").then(msgs)));
+  }
+
+  /* ---------- 投票 ---------- */
+  const SHOW = { closed: "投票結束後公布", voted: "投完就能看結果", always: "隨時公開", teacher: "只有導師看得到" };
+  function polls(edit) {
+    const p = edit || {};
+    V().innerHTML = `<section class="card"><h2>${p.id ? "修改投票" : "🗳️ 開一個投票"}</h2>
+      <label class="field" for="v-q">題目</label><input type="text" id="v-q" maxlength="100" value="${esc(p.q || "")}" placeholder="例如：畢業旅行想去哪裡？">
+      <label class="field" for="v-opts">選項<span class="hint">一行一個</span></label><textarea id="v-opts" placeholder="六福村&#10;劍湖山">${esc((p.options || []).join("\n"))}</textarea>
+      <div class="inline" style="margin-top:8px">
+        <label>結果什麼時候公開<select id="v-show">${Object.entries(SHOW).map(([k, v]) => `<option value="${k}"${k === (p.show || "voted") ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+        <label>截止日（可不填）<input type="date" id="v-dl" value="${esc(p.deadline || "")}"></label>
+        <label class="fit" style="display:flex;gap:8px;align-items:center;padding-bottom:12px"><input type="checkbox" id="v-multi"${p.multi ? " checked" : ""} style="width:20px;height:20px"> 可複選</label></div>
+      <p class="help">學生要用號碼牌登入才能投，一人一票（可以改票），導師看得到誰還沒投。</p>
+      <div class="row-btns"><button class="btn primary" id="v-save">${p.id ? "儲存" : "開始投票"}</button>${p.id ? `<button class="btn" id="v-cancel">取消</button>` : ""}</div></section>
+      ${D.polls.slice().sort((a, b) => b.time.localeCompare(a.time)).map(pollCard).join("")}`;
+    $("v-save").onclick = e => busy(e.target, async () => {
+      await act("poll.save", { item: Object.assign({}, p, { q: $("v-q").value, options: $("v-opts").value.split("\n"), show: $("v-show").value, deadline: $("v-dl").value, multi: $("v-multi").checked, status: p.status || "open" }) }, p.id ? "已儲存" : "投票開始了 ✓"); polls();
+    });
+    if ($("v-cancel")) $("v-cancel").onclick = () => polls();
+    const find = id => D.polls.find(x => x.id === id);
+    V().querySelectorAll("[data-pe]").forEach(b => b.onclick = () => { polls(find(b.dataset.pe)); window.scrollTo({ top: 0 }); });
+    V().querySelectorAll("[data-ps]").forEach(b => b.onclick = () => { const x = find(b.dataset.ps); act("poll.save", { item: Object.assign({}, x, { status: x.status === "open" ? "closed" : "open" }) }).then(() => polls()); });
+    V().querySelectorAll("[data-pr]").forEach(b => b.onclick = () => confirmBtn(b, "確定清除所有票？", () => act("poll.reset", { id: b.dataset.pr }, "已清除").then(() => polls())));
+    V().querySelectorAll("[data-px]").forEach(b => b.onclick = () => confirmBtn(b, "確定刪除？", () => act("poll.del", { id: b.dataset.px }, "已刪除").then(() => polls())));
+  }
+  function pollCard(p) {
+    const vs = D.votes.filter(v => v.poll === p.id), c = p.options.map(() => 0);
+    vs.forEach(v => v.choice.forEach(i => c[i] !== undefined && c[i]++));
+    const total = c.reduce((a, b) => a + b, 0), voted = new Set(vs.map(v => v.seat)), not = seats().filter(s => !voted.has(s));
+    const open = p.status === "open" && !(p.deadline && CS.today() > p.deadline);
+    return `<section class="card"><div class="sec-title"><h2>${esc(p.q)}</h2><span class="tag ${open ? "done" : "excused"}">${open ? "進行中" : "已結束"}</span></div>
+      <div class="small muted">${p.multi ? "可複選" : "單選"}・${SHOW[p.show]}${p.deadline ? "・截止 " + p.deadline : ""}・${voted.size}/${seats().length} 人已投</div>
+      <div class="bars">${p.options.map((o, i) => { const pct = total ? Math.round(c[i] / total * 100) : 0; return `<div class="bar"><div class="l"><b>${esc(o)}</b><span>${c[i]} 票・${pct}%</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`; }).join("")}</div>
+      ${not.length ? `<p class="small" style="margin:10px 0 0"><b>還沒投：</b>${seatText(not)} 號</p>` : ""}
+      <div class="row-btns"><button class="btn mini" data-ps="${p.id}">${p.status === "open" ? "結束投票" : "重新開放"}</button><button class="btn mini" data-pe="${p.id}">修改</button><button class="btn mini" data-pr="${p.id}">清除所有票</button><button class="btn mini danger" data-px="${p.id}">刪除</button></div></section>`;
+  }
+
+  /* ---------- 相簿 ---------- */
+  let curAlbum = "";
+  function album() {
+    const al = D.albums.find(a => a.id === curAlbum);
+    if (!al) {
+      V().innerHTML = `<section class="card"><h2>📷 新增相簿</h2>
+        <div class="inline"><label>相簿名稱<input type="text" id="a-title" maxlength="40" placeholder="例如：運動會"></label><label style="flex:0 0 170px">日期<input type="date" id="a-date" value="${CS.today()}"></label></div>
+        <label class="field" for="a-desc">說明（可不填）</label><input type="text" id="a-desc" maxlength="200">
+        <div class="row-btns"><button class="btn primary" id="a-add">建立相簿</button></div>
+        <p class="help" style="margin-top:12px">🔒 照片存在你的 Google 雲端硬碟（不公開分享），網站上要輸入「相簿密碼」或用學生號碼牌登入才看得到。相簿密碼在「⚙️ 設定」改，目前是：<b>${esc(D.settings.albumPw || "（還沒設定）")}</b></p></section>
+        <section class="card"><h2>所有相簿</h2>${D.albums.map(a => `<div class="list-item"><div class="grow"><b>📁 ${esc(a.title)}</b><div class="small muted">${esc(a.date)}・${D.photos.filter(p => p.album === a.id).length} 張</div></div><button class="btn mini primary" data-open="${a.id}">上傳／管理照片</button><button class="btn mini danger" data-x="${a.id}">刪除</button></div>`).join("") || `<p class="muted">還沒有相簿</p>`}</section>`;
+      $("a-add").onclick = e => busy(e.target, async () => { const r = await act("album.save", { item: { title: $("a-title").value, date: $("a-date").value, desc: $("a-desc").value } }, "已建立 ✓"); curAlbum = r.albums[r.albums.length - 1].id; album(); });
+      V().querySelectorAll("[data-open]").forEach(b => b.onclick = () => { curAlbum = b.dataset.open; album(); });
+      V().querySelectorAll("[data-x]").forEach(b => b.onclick = () => confirmBtn(b, "連照片一起刪？", () => act("album.del", { id: b.dataset.x }, "已刪除").then(album)));
+      return;
+    }
+    V().innerHTML = `<section class="card"><div class="sec-title"><h2>📁 ${esc(al.title)}</h2><button class="btn mini" id="a-back">← 所有相簿</button></div>
+      <label class="btn primary" style="cursor:pointer">＋ 選照片上傳（可一次選很多張）<input type="file" id="a-files" accept="image/*" multiple hidden></label>
+      <p class="help" style="margin-top:8px">照片會先在你的電腦縮小（最長邊 1600 像素）再上傳，比較快也省空間。</p>
+      <div id="a-prog" hidden><div class="small" id="a-prog-t"></div><div class="progress"><div id="a-bar"></div></div></div>
+      <div id="a-thumbs"><div class="spinner"></div></div>
+      <div class="row-btns"><button class="btn danger" id="a-del" hidden>刪除勾選的照片</button></div></section>`;
+    $("a-back").onclick = () => { curAlbum = ""; album(); };
+    $("a-files").onchange = e => upload(al, [...e.target.files]);
+    loadAdminThumbs(al);
+  }
+  async function loadAdminThumbs(al) {
+    try {
+      const r = await CS.post({ action: "album", op: "thumbs", album: al.id, password: pw });
+      if (curAlbum !== al.id || !$("a-thumbs")) return;
+      $("a-thumbs").innerHTML = r.photos.length ? `<div class="thumbs">${r.photos.map(p => `<label><img src="${CS.imgSrc(p.thumb)}" alt="" loading="lazy"><input type="checkbox" value="${p.id}" aria-label="選這張"></label>`).join("")}</div>` : `<p class="muted">還沒有照片</p>`;
+      $("a-thumbs").querySelectorAll("input").forEach(c => c.onchange = () => { $("a-del").hidden = !$("a-thumbs").querySelector("input:checked"); });
+      $("a-del").onclick = e => confirmBtn(e.target, "確定刪除？", async () => { const ids = [...$("a-thumbs").querySelectorAll("input:checked")].map(c => c.value); await act("photo.del", { ids }, "已刪除"); album(); });
+    } catch (err) { $("a-thumbs").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
+  }
+  function resize(file, max, q) {
+    return new Promise((ok, bad) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h; cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url); ok(cv.toDataURL("image/jpeg", q).split(",")[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("讀不到這張圖：" + file.name)); };
+      img.src = url;
+    });
+  }
+  async function upload(al, files) {
+    files = files.filter(f => /^image\//.test(f.type)); if (!files.length) return;
+    $("a-prog").hidden = false; let done = 0, fail = 0;
+    for (const f of files) {
+      $("a-prog-t").textContent = `上傳中 ${done + 1} / ${files.length}：${f.name}`;
+      try {
+        const full = await resize(f, CS.DEMO ? 900 : 1600, .82), thumb = await resize(f, 360, .7);
+        await CS.post({ action: "admin", password: pw, op: "photo.add", album: al.id, full, thumb });
+      } catch (e) { fail++; toast(e.message, true); }
+      done++; $("a-bar").style.width = (done / files.length * 100) + "%";
+    }
+    D = await CS.post({ action: "admin", password: pw, op: "all" });
+    toast(`上傳完成 ${done - fail} 張${fail ? `，${fail} 張失敗` : ""}`, !!fail);
+    album();
+  }
+
+  /* ---------- 學生與號碼牌 ---------- */
+  let draft = null;
+  function students() {
+    if (!draft) draft = D.students.map(s => Object.assign({}, s));
+    const url = CS.link("index.html");
+    V().innerHTML = `<section class="card"><div class="sec-title"><h2>🔢 學生名單與號碼牌</h2><div class="row-btns" style="margin:0"><button class="btn primary" id="s-print">🖨️ 列印號碼牌</button></div></div>
+      <p class="help">姓名和密碼只存在你的 Google 試算表，班級網站上只顯示座號。每位學生的號碼牌有自己的密碼和 QR Code，掃了就直接進到輸入密碼的畫面。</p>
+      <div class="inline"><label class="fit" style="flex:0 0 160px">一次建立<input type="number" id="s-n" min="1" max="60" value="${draft.length || 30}"></label><button class="btn fit" id="s-make">建立 1～N 號</button>
+        <button class="btn fit" id="s-paste">貼上姓名名單</button><button class="btn fit" id="s-repw">全部重新產生密碼</button></div>
+      <div class="table-wrap" style="margin-top:12px"><table><tr><th>座號</th><th>姓名</th><th>密碼</th><th>備註（只有導師看得到）</th><th></th></tr>
+        ${draft.map((s, i) => `<tr><td style="width:70px"><input type="text" data-i="${i}" data-k="seat" value="${s.seat}" inputmode="numeric"></td><td><input type="text" data-i="${i}" data-k="name" value="${esc(s.name)}"></td><td style="width:110px"><input type="text" data-i="${i}" data-k="pw" value="${esc(s.pw)}" placeholder="自動產生"></td><td><input type="text" data-i="${i}" data-k="note" value="${esc(s.note)}"></td><td><button class="btn mini danger" data-del="${i}" aria-label="刪除">✕</button></td></tr>`).join("")}
+      </table></div>
+      <div class="row-btns"><button class="btn" id="s-add">＋ 加一位</button><button class="btn primary" id="s-save">儲存名單</button><span class="muted small" id="s-dirty"></span></div></section>`;
+    const dirty = () => { $("s-dirty").textContent = JSON.stringify(draft) !== JSON.stringify(D.students) ? "⚠ 有修改還沒儲存" : ""; };
+    V().querySelectorAll("[data-k]").forEach(inp => inp.oninput = () => { const s = draft[+inp.dataset.i]; s[inp.dataset.k] = inp.dataset.k === "seat" ? +inp.value : inp.value; dirty(); });
+    V().querySelectorAll("[data-del]").forEach(b => b.onclick = () => { draft.splice(+b.dataset.del, 1); students(); });
+    $("s-add").onclick = () => { const m = draft.reduce((a, s) => Math.max(a, s.seat), 0); draft.push({ seat: m + 1, name: "", pw: newPw(), note: "" }); students(); };
+    $("s-make").onclick = () => { const n = Math.min(60, Math.max(1, +$("s-n").value || 30)); for (let s = 1; s <= n; s++) if (!draft.some(x => x.seat === s)) draft.push({ seat: s, name: "", pw: newPw(), note: "" }); draft = draft.filter(x => x.seat <= n || x.name); draft.sort((a, b) => a.seat - b.seat); students(); };
+    $("s-repw").onclick = e => confirmBtn(e.target, "確定？舊號碼牌會失效", () => { draft.forEach(s => s.pw = newPw()); students(); toast("已產生新密碼，記得按「儲存名單」"); });
+    $("s-paste").onclick = () => {
+      modal(`<h2>貼上姓名名單</h2><p class="help">從 Excel 或 Word 複製貼上。一行一位，可以是「姓名」（依序當 1、2、3 號）或「座號 姓名」。</p><textarea id="pl" style="min-height:240px" placeholder="1 王小明&#10;2 林小華&#10;…"></textarea><div class="row-btns"><button class="btn primary" id="pl-ok">套用</button><button class="btn" id="pl-x">取消</button></div>`);
+      $("pl-x").onclick = closeModal;
+      $("pl-ok").onclick = () => {
+        const lines = $("pl").value.split(/\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach((l, i) => {
+          const m = l.match(/^(\d{1,2})[\s,.、\t]+(.+)$/); const seat = m ? +m[1] : i + 1, name = (m ? m[2] : l).split(/\t/)[0].trim();
+          const s = draft.find(x => x.seat === seat); if (s) s.name = name; else draft.push({ seat, name, pw: newPw(), note: "" });
+        });
+        draft.sort((a, b) => a.seat - b.seat); closeModal(); students(); toast(`已套用 ${lines.length} 位，記得按「儲存名單」`);
+      };
+    };
+    $("s-save").onclick = e => busy(e.target, async () => { await act("students", { students: draft }); draft = null; render(); });
+    $("s-print").onclick = () => {
+      if (JSON.stringify(draft) !== JSON.stringify(D.students)) return toast("請先儲存名單再列印", true);
+      const s = D.settings;
+      $("print-area").innerHTML = D.students.map(st => `<div class="pcard"><div><div class="n">${st.seat} 號</div><div class="nm">${esc(st.name)}</div><div class="pw">密碼 <b>${esc(st.pw)}</b></div><div class="cls">${CLS} ${esc(s.className || info.name)}・缺交查詢號碼牌</div></div>${qrSvg(CS.link("index.html", { s: st.seat }))}</div>`).join("");
+      setTimeout(() => window.print(), 50);
+    };
+    dirty();
+  }
+  function newPw() { return String(1000 + Math.floor(Math.random() * 9000)); }
+
+  /* ---------- 設定 ---------- */
+  function settings() {
+    const s = D.settings;
+    V().innerHTML = `<section class="card"><h2>⚙️ 班級設定</h2>
+      <div class="inline"><label>班級名稱<input type="text" id="st-name" maxlength="40" value="${esc(s.className)}" placeholder="${esc(info.name)}"></label><label>導師名字<input type="text" id="st-teacher" maxlength="40" value="${esc(s.teacher)}" placeholder="${esc(info.tutor || "")}"></label></div>
+      <label class="field" for="st-motto">班訓／一句話<span class="hint">顯示在班級網站頂端</span></label><input type="text" id="st-motto" maxlength="200" value="${esc(s.motto)}">
+      <label class="field" for="st-apw">🔒 相簿密碼<span class="hint">給家長看照片用；學生也可以用自己的號碼牌登入看</span></label><input type="text" id="st-apw" maxlength="40" value="${esc(s.albumPw)}">
+      <div class="row-btns"><button class="btn primary" id="st-save">儲存設定</button></div>
+      <p class="help" style="margin-top:12px">頭像和橫幅圖片在網站的 config.js 設定。</p></section>
+      <section class="card"><h2>連線</h2><p class="small muted">目前連到：<code>${esc(CS.api())}</code></p>
+        <div class="row-btns">${CS.DEMO ? `<button class="btn" id="st-reset">重設示範資料</button>` : `<button class="btn" id="st-api">換一份試算表</button>`}</div></section>`;
+    $("st-save").onclick = e => busy(e.target, async () => { await act("settings", { settings: { className: $("st-name").value, teacher: $("st-teacher").value, motto: $("st-motto").value, albumPw: $("st-apw").value } }); render(); });
+    if ($("st-api")) $("st-api").onclick = () => { $("api-input").value = CS.api(); $("api-cancel").hidden = false; view("setup"); };
+    if ($("st-reset")) $("st-reset").onclick = e => confirmBtn(e.target, "確定重設？", () => { CS.resetDemo(); location.reload(); });
+  }
+
+  window.addEventListener("beforeunload", e => { if (Object.keys(pending).length) { e.preventDefault(); e.returnValue = ""; } });
+  boot();
+})();
+</script>
+</body>
+</html>

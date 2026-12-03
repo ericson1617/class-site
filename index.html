@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>班級網站</title>
+<meta name="description" content="聯絡簿、公佈欄、課表、投票、缺交查詢、班級相簿。">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+  .hero { margin-bottom: 12px; }
+  .hero .banner { display: block; width: 100%; aspect-ratio: 1672 / 371; object-fit: cover; border-radius: 16px; background: var(--navy); }
+  .who { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .who img { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--brand-soft); flex: none; background: var(--card); }
+  .who .t { min-width: 0; }
+  .who h1 b { color: var(--brand); }
+  .who .sub { color: var(--muted); font-weight: 600; }
+  .who .motto { font-size: .92rem; color: var(--accent); font-weight: 600; }
+  .who .me-chip { margin-left: auto; flex: none; }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px; margin: 0 -2px 10px; background: var(--bg); scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+  .tabs button[aria-current="page"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+
+  .sec-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sec-title h2 { margin: 0; }
+
+  /* 聯絡簿 */
+  .cb-nav { display: flex; align-items: center; gap: 8px; }
+  .cb-nav b { font-size: 1.15rem; min-width: 10em; text-align: center; }
+  .cb-list { list-style: none; padding: 0; margin: 8px 0 0; }
+  .cb-list li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .cb-list li:last-child { border-bottom: 0; }
+  .cb-list .k { flex: none; font-weight: 800; color: var(--brand); min-width: 4.6em; }
+  .cb-days { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .cb-days button { border: 1px solid var(--line); background: var(--card); border-radius: 9px; padding: 3px 10px; font-size: .85rem; }
+  .cb-days button.on { border-color: var(--brand); color: var(--brand); font-weight: 700; }
+
+  /* 公佈欄 */
+  .post { border-left: 4px solid var(--brand-soft); padding: 4px 0 4px 14px; margin: 12px 0; }
+  .post.pin { border-left-color: var(--accent); }
+  .post h3 { margin: 0 0 2px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .post .body { margin-top: 6px; }
+
+  /* 號碼牌 */
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+  .numcard { position: relative; aspect-ratio: 3 / 4; border-radius: 14px; border: 0; color: #fff; font-weight: 900; font-size: 1.9rem;
+    background: linear-gradient(160deg, var(--c1), var(--c2)); box-shadow: 0 3px 0 rgba(0,0,0,.18); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .numcard::before { content: ""; position: absolute; top: 8px; left: 50%; width: 16px; height: 6px; margin-left: -8px; border-radius: 3px; background: rgba(255,255,255,.55); }
+  .numcard small { font-size: .62rem; font-weight: 700; opacity: .9; letter-spacing: .1em; }
+  .numcard:hover { transform: translateY(-2px); }
+  .numcard:active { transform: translateY(1px); box-shadow: none; }
+
+  .me-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .me-head .big { font-size: 2.2rem; font-weight: 900; color: var(--brand); }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .stat { border-radius: 14px; padding: 12px; text-align: center; background: var(--bg); }
+  .stat b { display: block; font-size: 1.8rem; line-height: 1.2; }
+  .stat.bad b { color: var(--bad); } .stat.warn b { color: var(--warn); } .stat.info b { color: var(--brand); }
+  .hw-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .hw-row:last-child { border-bottom: 0; }
+  .hw-row .t { flex: 1; min-width: 0; }
+  .hw-row .t small { display: block; color: var(--muted); }
+  .note { background: var(--accent-soft); border-radius: 12px; padding: 10px 14px; margin-top: 8px; }
+  .note small { color: var(--muted); display: block; }
+
+  /* 投票 */
+  .poll + .poll { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+  .poll .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: .86rem; color: var(--muted); margin-bottom: 8px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; margin-top: 8px; cursor: pointer; }
+  .opt:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+  .opt input { width: 20px; height: 20px; accent-color: var(--brand); }
+  .bar { margin-top: 8px; }
+  .bar .l { display: flex; justify-content: space-between; font-size: .92rem; }
+  .bar .track { height: 12px; border-radius: 6px; background: var(--bg); overflow: hidden; margin-top: 3px; }
+  .bar .fill { height: 100%; background: var(--brand); border-radius: 6px; }
+  .bar.mine .l b::after { content: " ✓ 你的選擇"; color: var(--accent); font-size: .8rem; }
+
+  /* 相簿 */
+  .albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .album { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 16px; }
+  .album .ic { font-size: 2rem; }
+  .album b { display: block; font-size: 1.05rem; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+  .thumbs button { padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--bg); }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .lightbox img { max-width: 100%; max-height: 88vh; border-radius: 8px; }
+  .lightbox .x { position: absolute; top: 10px; right: 12px; background: rgba(255,255,255,.15); color: #fff; border: 0; width: 44px; height: 44px; border-radius: 50%; font-size: 1.4rem; }
+  .lightbox .nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.15); color: #fff; border: 0; width: 48px; height: 64px; border-radius: 10px; font-size: 1.6rem; }
+  .lightbox .prev { left: 8px; } .lightbox .next { right: 8px; }
+
+  /* 班級選單 */
+  .grade h2 { margin: 18px 0 10px; }
+  .cls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .cls { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .cls b { font-size: 1.35rem; color: var(--brand); }
+  .cls span { display: block; font-size: .85rem; color: var(--muted); }
+  .cls.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .cls.on::after { content: "班級網站已開通"; display: inline-block; margin-top: 4px; font-size: .75rem; font-weight: 700; color: var(--ok); }
+
+  .notice { background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .today-list { list-style: none; margin: 0; padding: 0; }
+  .today-list li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+  .today-list li.now { color: var(--brand); font-weight: 700; }
+  .today-list .p { width: 3.2em; flex: none; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .who img { width: 58px; height: 58px; }
+    .who h1 { font-size: 1.25rem; }
+    .tt { border-spacing: 2px; }
+    .tt th.per { width: 44px; }
+    .tt th.per small { display: none; }
+    .tt td { padding: 4px 1px; height: 50px; }
+    .tt td b { font-size: .8rem; }
+    .tt td span { font-size: .66rem; }
+  }
+  @media print { .tabs, .site-foot, .hero .banner { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero" id="hero"></header>
+  <nav class="tabs" id="tabs" hidden></nav>
+  <main id="main"><div class="spinner"></div></main>
+  <footer class="site-foot">
+    <img src="assets/avatar.jpg" alt="">
+    <span>徐丙忠Ericson 製作</span>
+    <span id="views" hidden></span>
+    <a id="admin-link" href="admin.html" hidden>導師後台</a>
+  </footer>
+</div>
+<div id="modal-root"></div>
+
+<script src="timetable.js?v=1"></script>
+<script src="config.js?v=1"></script>
+<script src="common.js?v=1"></script>
+<script>
+(function () {
+  const { esc, linkify, CLS, TT } = CS;
+  const $ = id => document.getElementById(id);
+  const main = $("main");
+  const ME_KEY = "cs-me-" + CLS, ALB_KEY = "cs-album-" + CLS;
+  let pub = null, me = null, noApi = false;
+  CS.countViews($("views"));
+
+  if (!CLS) return picker();
+  const info = CS.classInfo(CLS);
+  $("admin-link").href = CS.link("admin.html"); $("admin-link").hidden = false;
+
+  /* ---------- 班級選單（沒有 ?c= 的首頁） ---------- */
+  function picker() {
+    document.title = "班級網站";
+    $("hero").innerHTML = `<img class="banner" src="assets/banner.jpg" alt="">
+      <div class="who"><img src="assets/avatar.jpg" alt=""><div class="t"><h1>班級網站</h1><div class="sub">${esc(TT.school || "")}　${esc(TT.term || "")}</div></div></div>`;
+    const codes = Object.keys(Object.assign({}, TT.classes, CS.CFG.classes)).sort();
+    const grades = {};
+    codes.forEach(c => (grades[c[0]] = grades[c[0]] || []).push(c));
+    const GN = { 7: "七年級", 8: "八年級", 9: "九年級" };
+    main.innerHTML = `<p class="muted" style="margin:4px 0 0">選擇你的班級：</p>` + Object.keys(grades).map(g => `<section class="grade"><h2>${GN[g] || g + " 年級"}</h2><div class="cls-grid">${
+      grades[g].map(c => { const i = CS.classInfo(c); return `<a class="cls${i.enabled ? " on" : ""}" href="${esc(linkFor(c))}"><b>${c}</b><span>${esc(i.name)}${i.tutor ? "・導師 " + esc(i.tutor) : ""}</span></a>`; }).join("")}</div></section>`).join("");
+  }
+  function linkFor(c) { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("c", c); if (CS.DEMO) u.searchParams.set("demo", "1"); return u.href; }
+
+  /* ---------- 頁首 ---------- */
+  function hero() {
+    const s = (pub && pub.settings) || {};
+    const name = s.className || info.name, teacher = s.teacher || info.tutor;
+    document.title = `${CLS} ${name}｜班級網站`;
+    const who = me ? `<button class="btn mini me-chip" id="me-chip">👋 ${me.me.seat} 號 ${esc(me.me.name)}</button>` : "";
+    $("hero").innerHTML = `${info.banner ? `<img class="banner" src="${esc(info.banner)}" alt="">` : ""}
+      <div class="who">${info.avatar ? `<img src="${esc(info.avatar)}" alt="導師頭像">` : ""}
+        <div class="t"><h1><b>${CLS}</b> ${esc(name)}</h1>${teacher ? `<div class="sub">導師　${esc(teacher)}</div>` : ""}${s.motto ? `<div class="motto">${esc(s.motto)}</div>` : ""}</div>${who}</div>
+      ${CS.DEMO ? `<div class="notice small" style="margin-top:12px">示範模式：資料是假的，只存在這台電腦。學生密碼都是 <b>1234</b>，相簿密碼 <b>705</b>，導師後台密碼 <b>demo</b>。</div>` : ""}`;
+    if (me) $("me-chip").onclick = () => go("me");
+  }
+
+  /* ---------- 分頁 ---------- */
+  const TABS = [["home", "🏠 首頁"], ["contact", "📒 聯絡簿"], ["posts", "📌 公佈欄"], ["tt", "🗓️ 課表"], ["polls", "🗳️ 投票"], ["me", "🔢 缺交查詢"], ["album", "📷 相簿"]];
+  let tab = "home";
+  function go(t, keepScroll) { location.hash = t === "home" ? "" : t; if (location.hash.slice(1) === (t === "home" ? "" : t)) render(); if (!keepScroll) window.scrollTo({ top: 0 }); }
+  window.addEventListener("hashchange", render);
+  function render() {
+    tab = (location.hash.slice(1) || "home").split("/")[0];
+    if (!TABS.some(x => x[0] === tab)) tab = "home";
+    $("tabs").hidden = false;
+    $("tabs").innerHTML = TABS.map(([k, v]) => `<button data-t="${k}"${k === tab ? ' aria-current="page"' : ""}>${v}</button>`).join("");
+    $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.t, true));
+    const cur = $("tabs").querySelector('[aria-current]'); if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (noApi && tab !== "tt") { main.innerHTML = `<div class="card empty">這個班的網站還沒開通，目前只有 <a href="#tt">課表</a>。<br>導師可以到「導師後台」開通。${CS.DEMO ? "" : `<br><a href="${esc(linkFor(CLS))}&demo=1">看示範</a>`}</div>`; return; }
+    if (!pub && tab !== "tt") { main.innerHTML = `<div class="spinner"></div>`; return; }
+    ({ home: renderHome, contact: renderContact, posts: renderPosts, tt: renderTT, polls: renderPolls, me: renderMe, album: renderAlbum })[tab]();
+  }
+
+  /* ---------- 首頁 ---------- */
+  function renderHome() {
+    const c = latestContact();
+    const posts = sortedPosts().slice(0, 3);
+    const open = pub.polls.filter(p => p.open);
+    main.innerHTML = `<div class="grid2">
+      <div>
+        <section class="card"><div class="sec-title"><h2>📒 聯絡簿</h2><button class="link-btn" data-go="contact">看全部</button></div>${c ? `<div class="muted small">${CS.dateLabel(c.date)}</div>${contactList(c)}` : `<div class="empty">還沒有聯絡簿</div>`}</section>
+        <section class="card"><div class="sec-title"><h2>📌 公佈欄</h2><button class="link-btn" data-go="posts">看全部</button></div>${posts.length ? posts.map(postHtml).join("") : `<div class="empty">目前沒有公告</div>`}</section>
+      </div>
+      <div>
+        <section class="card"><h2>🔢 查我的缺交</h2><p class="muted" style="margin:0 0 10px">點自己的號碼牌，輸入密碼，就能看到自己還有哪些作業沒交。</p><button class="btn primary" data-go="me">${me ? `看 ${me.me.seat} 號的缺交狀況` : "找我的號碼牌"}</button></section>
+        <section class="card"><div class="sec-title"><h2>🗓️ ${todayTitle()}</h2><button class="link-btn" data-go="tt">整週課表</button></div>${todayList()}</section>
+        ${open.length ? `<section class="card"><div class="sec-title"><h2>🗳️ 進行中的投票</h2><button class="link-btn" data-go="polls">去投票</button></div>${open.map(p => `<div style="padding:6px 0"><b>${esc(p.q)}</b> <span class="muted small">${p.voters} 人已投${p.deadline ? "・截止 " + CS.dateLabel(p.deadline) : ""}</span></div>`).join("")}</section>` : ""}
+      </div></div>`;
+    main.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+  }
+
+  /* ---------- 聯絡簿 ---------- */
+  let cbIdx = -1;
+  function latestContact() { const t = CS.today(); return pub.contact.find(c => c.date <= t) || pub.contact[pub.contact.length - 1]; }
+  function contactList(c) {
+    const order = Object.keys(CS.KINDS);
+    const items = c.items.slice().sort((a, b) => (order.indexOf(a.k) + 1 || 9) - (order.indexOf(b.k) + 1 || 9));
+    return `<ul class="cb-list">${items.map(x => `<li><span class="k">${CS.KINDS[x.k] || "✏️"} ${esc(x.k)}</span><span>${linkify(x.t)}</span></li>`).join("") || `<li class="muted">（沒有內容）</li>`}</ul>`;
+  }
+  function renderContact() {
+    const list = pub.contact;
+    if (!list.length) { main.innerHTML = `<section class="card empty">導師還沒寫聯絡簿</section>`; return; }
+    const lc = latestContact(); if (location.hash.split("/")[1]) cbIdx = Math.max(0, list.findIndex(c => c.date === location.hash.split("/")[1]));
+    else if (cbIdx < 0) cbIdx = Math.max(0, list.indexOf(lc));
+    const c = list[cbIdx];
+    main.innerHTML = `<section class="card">
+      <div class="sec-title"><h2>📒 聯絡簿</h2>
+        <div class="cb-nav"><button class="btn mini" id="cb-prev" ${cbIdx >= list.length - 1 ? "disabled" : ""} aria-label="前一天">◀</button><b>${CS.dateLabel(c.date)}</b><button class="btn mini" id="cb-next" ${cbIdx <= 0 ? "disabled" : ""} aria-label="後一天">▶</button></div></div>
+      ${contactList(c)}
+      <div class="cb-days">${list.slice(0, 20).map((x, i) => `<button data-i="${i}" class="${i === cbIdx ? "on" : ""}">${CS.dateLabel(x.date).replace(/^(今天|昨天|明天) /, "$1 ")}</button>`).join("")}</div>
+    </section>`;
+    $("cb-prev").onclick = () => { cbIdx++; renderContact(); };
+    $("cb-next").onclick = () => { cbIdx--; renderContact(); };
+    main.querySelectorAll(".cb-days button").forEach(b => b.onclick = () => { cbIdx = +b.dataset.i; renderContact(); });
+  }
+
+  /* ---------- 公佈欄 ---------- */
+  function sortedPosts() { return pub.posts.slice().sort((a, b) => (b.pin - a.pin) || b.time.localeCompare(a.time)); }
+  function postHtml(p) { return `<article class="post${p.pin ? " pin" : ""}"><h3>${p.pin ? `<span class="tag pin">📍 置頂</span>` : ""}${esc(p.title)}</h3><div class="muted small">${esc(p.time.slice(0, 10))}</div>${p.body ? `<div class="body">${linkify(p.body)}</div>` : ""}</article>`; }
+  function renderPosts() { const ps = sortedPosts(); main.innerHTML = `<section class="card"><h2>📌 公佈欄</h2>${ps.length ? ps.map(postHtml).join("") : `<div class="empty">目前沒有公告</div>`}</section>`; }
+
+  /* ---------- 課表 ---------- */
+  function curPeriod() { const hm = CS.nowHM(); return TT.periods.findIndex(([s, e]) => hm >= s && hm < e); }
+  function todayTitle() { const w = CS.weekday(); return w >= 1 && w <= 5 ? `今天的課（星期${CS.WEEK[w]}）` : "下週一的課"; }
+  function todayList() {
+    if (!info.grid) return `<div class="empty">沒有課表資料</div>`;
+    let w = CS.weekday(); const isToday = w >= 1 && w <= 5; if (!isToday) w = 1;
+    const now = isToday ? curPeriod() : -1;
+    return `<ul class="today-list">${info.grid.map((row, i) => { const c = row[w - 1]; return `<li class="${i === now ? "now" : ""}"><span class="p">第${"一二三四五六七"[i]}節</span><span>${c ? esc(c[0]) + (c[1] ? ` <span class="muted small">${esc(c[1])}</span>` : "") : `<span class="muted">${special() ? "回原班" : "—"}</span>`}</span></li>`; }).join("")}</ul>`;
+  }
+  function special() { return /激勵|資源/.test(info.name); }
+  function renderTT() {
+    if (!info.grid) { main.innerHTML = `<section class="card empty">沒有這個班的課表</section>`; return; }
+    const w = CS.weekday(), now = w >= 1 && w <= 5 ? curPeriod() : -1;
+    const head = `<tr><th class="per"></th>${[1, 2, 3, 4, 5].map(d => `<th class="${d === w ? "today" : ""}">星期${CS.WEEK[d]}</th>`).join("")}</tr>`;
+    const rows = info.grid.map((row, i) => `${i === 4 ? `<tr class="lunch"><td colspan="6">午餐・午休</td></tr>` : ""}<tr><th class="per"><b>${"一二三四五六七"[i]}</b><small>${TT.periods[i][0]}</small></th>${row.map((c, d) =>
+      `<td class="${c ? "" : "blank"}${d + 1 === w ? " today" : ""}${d + 1 === w && i === now ? " now" : ""}">${c ? `<b>${esc(c[0])}</b><span>${esc(c[1] || "")}</span>` : ""}</td>`).join("")}</tr>`).join("");
+    main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗓️ ${CLS} ${esc(info.name)} 課表</h2><span class="muted small">${esc(TT.term || "")}${info.tutor && !pub ? "・導師 " + esc(info.tutor) : ""}</span></div>
+      <div style="overflow-x:auto"><table class="tt">${head}${rows}</table></div>
+      <p class="muted small" style="margin:10px 0 0">上課時間：${TT.periods.map((p, i) => `第${"一二三四五六七"[i]}節 ${p[0]}–${p[1]}`).join("、")}${special() ? "<br>空白的節次回原班上課。" : ""}</p></section>`;
+  }
+
+  /* ---------- 登入（號碼牌） ---------- */
+  function cred() { try { return JSON.parse(CS.sstore(ME_KEY) || "null"); } catch (e) { return null; } }
+  function modal(html) { $("modal-root").innerHTML = `<div class="modal" id="mbg"><div class="card">${html}</div></div>`; $("mbg").onclick = e => { if (e.target.id === "mbg") close(); }; }
+  function close() { $("modal-root").innerHTML = ""; }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { close(); const lb = document.querySelector(".lightbox"); if (lb) lb.remove(); } });
+  const COLORS = [["#2563eb", "#1e40af"], ["#0891b2", "#0e7490"], ["#7c3aed", "#5b21b6"], ["#db2777", "#9d174d"], ["#ea580c", "#c2410c"], ["#059669", "#047857"]];
+  function login(seat, then) {
+    const seats = pub.seats;
+    modal(`<form id="lf"><h2>🔢 ${seat ? `${seat} 號` : "號碼牌登入"}</h2>
+      ${seat ? "" : `<label class="field" for="lf-seat">座號</label><select id="lf-seat">${seats.map(s => `<option>${s}</option>`).join("")}</select>`}
+      <label class="field" for="lf-pw">密碼<span class="hint">號碼牌上的密碼</span></label>
+      <input type="password" id="lf-pw" inputmode="numeric" autocomplete="off" maxlength="12">
+      <div id="lf-msg" class="msg err" hidden></div>
+      <div class="row-btns"><button class="btn primary" id="lf-go" type="submit">確定</button><button type="button" class="btn" id="lf-x">取消</button></div></form>`);
+    $("lf-pw").focus();
+    $("lf-x").onclick = close;
+    $("lf").onsubmit = async e => {
+      e.preventDefault();
+      const s = seat || +$("lf-seat").value, pw = $("lf-pw").value.trim();
+      if (!pw) return;
+      $("lf-go").disabled = true; $("lf-go").textContent = "確認中…";
+      try {
+        me = await CS.post({ action: "student", seat: s, pw });
+        CS.sstore(ME_KEY, JSON.stringify({ seat: s, pw }));
+        close(); hero(); then ? then() : render();
+      } catch (err) { $("lf-msg").textContent = err.message; $("lf-msg").hidden = false; $("lf-go").disabled = false; $("lf-go").textContent = "確定"; $("lf-pw").select(); }
+    };
+  }
+  function logout() { me = null; CS.sstore(ME_KEY, null); CS.sstore(ALB_KEY, null); hero(); render(); }
+
+  /* ---------- 缺交查詢 ---------- */
+  const ST = { missing: ["缺交", "❌"], late: ["補交", "🟡"], pending: ["待交", "⏳"], done: ["已交", "✅"], excused: ["免交", "➖"] };
+  function renderMe() {
+    if (!me) {
+      main.innerHTML = `<section class="card"><h2>🔢 缺交查詢</h2><p class="muted" style="margin-top:0">點你的號碼牌，輸入號碼牌上的密碼，就只看得到你自己的作業狀況。</p>
+        <div class="cards">${pub.seats.map((s, i) => { const c = COLORS[i % COLORS.length]; return `<button class="numcard" data-s="${s}" style="--c1:${c[0]};--c2:${c[1]}" aria-label="${s} 號"><small>No.</small>${s}</button>`; }).join("") || `<div class="empty">導師還沒建立學生名單</div>`}</div></section>`;
+      main.querySelectorAll(".numcard").forEach(b => b.onclick = () => login(+b.dataset.s));
+      return;
+    }
+    const hw = me.hw.slice().sort((a, b) => String(b.due).localeCompare(String(a.due)));
+    const by = k => hw.filter(h => h.status === k);
+    const row = h => `<div class="hw-row"><span class="tag ${h.status}">${ST[h.status][1]} ${ST[h.status][0]}</span><div class="t"><b>${esc(h.title)}</b><small>${h.subject ? esc(h.subject) + "・" : ""}${h.due ? "截止 " + CS.dateLabel(h.due) : ""}</small></div></div>`;
+    const miss = by("missing"), pend = by("pending"), late = by("late"), rest = hw.filter(h => h.status === "done" || h.status === "excused" || h.status === "late");
+    main.innerHTML = `<section class="card">
+      <div class="me-head"><span class="big">${me.me.seat} 號</span><div><b style="font-size:1.2rem">${esc(me.me.name)}</b><div class="muted small">只有你看得到這一頁</div></div><button class="btn mini" id="out" style="margin-left:auto">登出</button></div>
+      <div class="stats"><div class="stat bad"><b>${miss.length}</b>缺交</div><div class="stat info"><b>${pend.length}</b>待交</div><div class="stat warn"><b>${late.length}</b>已補交</div></div>
+      ${miss.length ? "" : `<div class="msg ok">🎉 目前沒有缺交，繼續保持！</div>`}
+    </section>
+    ${miss.length ? `<section class="card"><h2>❌ 還沒交（請盡快補交）</h2>${miss.map(row).join("")}</section>` : ""}
+    ${pend.length ? `<section class="card"><h2>⏳ 待交作業</h2>${pend.map(row).join("")}</section>` : ""}
+    ${me.msgs.length ? `<section class="card"><h2>📢 導師叮嚀</h2>${me.msgs.map(m => `<div class="note">${linkify(m.text)}<small>${esc(m.time)}</small></div>`).join("")}</section>` : ""}
+    ${rest.length ? `<section class="card"><details><summary><b>✅ 已完成的作業（${rest.length}）</b></summary>${rest.map(row).join("")}</details></section>` : ""}`;
+    $("out").onclick = logout;
+  }
+
+  /* ---------- 投票 ---------- */
+  function renderPolls() {
+    const polls = (me ? me.polls : pub.polls).slice().sort((a, b) => (b.open - a.open) || b.time.localeCompare(a.time));
+    if (!polls.length) { main.innerHTML = `<section class="card empty">目前沒有投票</section>`; return; }
+    main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗳️ 投票</h2>${me ? `<span class="muted small">${me.me.seat} 號 ${esc(me.me.name)}</span>` : `<button class="btn mini primary" id="pl-login">用號碼牌登入投票</button>`}</div>
+      ${polls.map(pollHtml).join("")}</section>`;
+    if (!me) $("pl-login").onclick = () => login(0);
+    main.querySelectorAll("form.vote").forEach(f => f.onsubmit = async e => {
+      e.preventDefault();
+      const choice = [...f.querySelectorAll("input:checked")].map(x => +x.value);
+      const btn = f.querySelector("button[type=submit]"), msg = f.querySelector(".msg");
+      if (!choice.length) { msg.textContent = "請先選一個選項"; msg.hidden = false; return; }
+      btn.disabled = true; btn.textContent = "送出中…";
+      try { const c = cred(); me = await CS.post({ action: "student", op: "vote", seat: c.seat, pw: c.pw, poll: f.dataset.id, choice }); refreshPub(); renderPolls(); }
+      catch (err) { msg.textContent = err.message; msg.hidden = false; btn.disabled = false; btn.textContent = "送出"; }
+    });
+    main.querySelectorAll("[data-revote]").forEach(b => b.onclick = () => { const p = me.polls.find(x => x.id === b.dataset.revote); p._edit = true; renderPolls(); });
+    main.querySelectorAll("[data-needlogin]").forEach(b => b.onclick = () => login(0));
+  }
+  function pollHtml(p) {
+    const total = p.counts ? p.counts.reduce((a, b) => a + b, 0) : 0;
+    const meta = `<div class="meta"><span class="tag ${p.open ? "done" : "excused"}">${p.open ? "進行中" : "已結束"}</span><span>${p.multi ? "可複選" : "單選"}</span><span>${p.voters} 人已投</span>${p.deadline ? `<span>截止 ${CS.dateLabel(p.deadline)}</span>` : ""}</div>`;
+    const bars = p.counts ? p.options.map((o, i) => { const n = p.counts[i], pct = total ? Math.round(n / total * 100) : 0; return `<div class="bar${p.mine && p.mine.includes(i) ? " mine" : ""}"><div class="l"><b>${esc(o)}</b><span>${n} 票・${pct}%</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`; }).join("") : "";
+    const hint = { voted: "投票後就能看到結果", closed: "投票結束後公布結果", teacher: "結果只有導師看得到" }[p.show] || "";
+    let body;
+    if (p.open && me && (!p.mine || p._edit)) {
+      body = `<form class="vote" data-id="${esc(p.id)}">${p.options.map((o, i) => `<label class="opt"><input type="${p.multi ? "checkbox" : "radio"}" name="v${esc(p.id)}" value="${i}"${p.mine && p.mine.includes(i) ? " checked" : ""}>${esc(o)}</label>`).join("")}
+        <div class="msg err" hidden></div><div class="row-btns"><button class="btn primary" type="submit">送出</button>${hint ? `<span class="muted small">${hint}</span>` : ""}</div></form>`;
+    } else if (p.open && me) {
+      body = `<div class="msg ok">你已經投了：${p.mine.map(i => esc(p.options[i])).join("、")}</div>${bars || `<p class="muted small">${hint}</p>`}<div class="row-btns"><button class="btn mini" data-revote="${esc(p.id)}">改投</button></div>`;
+    } else if (p.open) {
+      body = (bars || p.options.map(o => `<div class="opt" style="cursor:default">${esc(o)}</div>`).join("")) + `<div class="row-btns"><button class="btn mini primary" data-needlogin>登入後投票</button></div>`;
+    } else {
+      body = bars || `<p class="muted small">${hint || "結果未公布"}</p>`;
+    }
+    return `<div class="poll"><h3>${esc(p.q)}</h3>${meta}${body}</div>`;
+  }
+
+  /* ---------- 相簿 ---------- */
+  let albumCache = {};
+  function albumCred() { try { return JSON.parse(CS.sstore(ALB_KEY) || "null"); } catch (e) { return null; } }
+  function renderAlbum() {
+    const id = location.hash.split("/")[1];
+    const al = id && pub.albums.find(a => a.id === id);
+    if (!al) {
+      main.innerHTML = `<section class="card"><h2>📷 班級相簿</h2><p class="muted" style="margin-top:0">🔒 照片只給本班同學和家長看：輸入導師給的相簿密碼，或先用自己的號碼牌登入。</p>
+        ${pub.albums.length ? `<div class="albums">${pub.albums.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(a => `<button class="album" data-a="${esc(a.id)}"><span class="ic">📁</span><b>${esc(a.title)}</b><span class="muted small">${esc(a.date || "")}・${a.count} 張</span>${a.desc ? `<div class="small">${esc(a.desc)}</div>` : ""}</button>`).join("")}</div>` : `<div class="empty">還沒有相簿</div>`}</section>`;
+      main.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { location.hash = "album/" + b.dataset.a; });
+      return;
+    }
+    main.innerHTML = `<section class="card"><div class="sec-title"><h2>📁 ${esc(al.title)}</h2><button class="btn mini" id="al-back">← 所有相簿</button></div>${al.desc ? `<p style="margin-top:0">${esc(al.desc)}</p>` : ""}<div id="al-body"><div class="spinner"></div></div></section>`;
+    $("al-back").onclick = () => { location.hash = "album"; };
+    loadThumbs(al);
+  }
+  function albumAuth() {
+    const c = cred(); if (c) return { seat: c.seat, spw: c.pw };
+    const a = albumCred(); return a ? { pw: a } : null;
+  }
+  async function loadThumbs(al) {
+    const auth = albumAuth();
+    if (!auth) return askAlbumPw(al);
+    try {
+      const r = albumCache[al.id] || await CS.post(Object.assign({ action: "album", op: "thumbs", album: al.id }, auth));
+      albumCache[al.id] = r;
+      if (!$("al-body")) return;
+      $("al-body").innerHTML = r.photos.length ? `<div class="thumbs">${r.photos.map((p, i) => `<button data-i="${i}"><img src="${CS.imgSrc(p.thumb)}" alt="" loading="lazy"></button>`).join("")}</div>` : `<div class="empty">這本相簿還沒有照片</div>`;
+      $("al-body").querySelectorAll("[data-i]").forEach(b => b.onclick = () => lightbox(r.photos, +b.dataset.i, auth));
+    } catch (err) {
+      if (/密碼/.test(err.message)) { CS.sstore(ALB_KEY, null); return askAlbumPw(al, err.message); }
+      $("al-body").innerHTML = `<div class="msg err">${esc(err.message)}</div>`;
+    }
+  }
+  function askAlbumPw(al, err) {
+    $("al-body").innerHTML = `<form id="ap" style="max-width:360px"><label class="field" for="ap-pw" style="margin-top:0">🔒 相簿密碼</label><input type="password" id="ap-pw" autocomplete="off">
+      ${err ? `<div class="msg err">${esc(err)}</div>` : ""}<div class="row-btns"><button class="btn primary" type="submit">打開相簿</button><button type="button" class="link-btn" id="ap-me">用我的號碼牌登入</button></div></form>`;
+    $("ap").onsubmit = e => { e.preventDefault(); const v = $("ap-pw").value.trim(); if (!v) return; CS.sstore(ALB_KEY, JSON.stringify(v)); loadThumbs(al); };
+    $("ap-me").onclick = () => login(0, () => renderAlbum());
+  }
+  function lightbox(photos, i, auth) {
+    const old = document.querySelector(".lightbox"); if (old) old.remove();
+    const lb = document.createElement("div"); lb.className = "lightbox";
+    lb.innerHTML = `<img alt=""><button class="x" aria-label="關閉">✕</button>${photos.length > 1 ? `<button class="nav prev" aria-label="上一張">‹</button><button class="nav next" aria-label="下一張">›</button>` : ""}`;
+    document.body.appendChild(lb);
+    const img = lb.querySelector("img");
+    async function show(k) {
+      i = (k + photos.length) % photos.length; const p = photos[i];
+      img.src = CS.imgSrc(p.thumb); img.style.opacity = .6;
+      try { if (!p.full) p.full = (await CS.post(Object.assign({ action: "album", op: "img", id: p.id }, auth))).img; if (photos[i] === p) { img.src = CS.imgSrc(p.full); img.style.opacity = 1; } } catch (e) { img.style.opacity = 1; }
+    }
+    lb.onclick = e => { if (e.target === lb || e.target.classList.contains("x")) lb.remove(); };
+    if (photos.length > 1) { lb.querySelector(".prev").onclick = () => show(i - 1); lb.querySelector(".next").onclick = () => show(i + 1); }
+    lb.tabIndex = -1; lb.focus();
+    lb.addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(i - 1); if (e.key === "ArrowRight") show(i + 1); });
+    show(i);
+  }
+
+  /* ---------- 載入 ---------- */
+  async function refreshPub() { try { pub = await CS.get(); } catch (e) {} }
+  async function start() {
+    hero(); render();
+    try { pub = await CS.get(); }
+    catch (err) {
+      if (err.code === "no-api") noApi = true;
+      else { main.innerHTML = `<section class="card"><div class="msg err">讀取失敗：${esc(err.message)}</div><div class="row-btns"><button class="btn" onclick="location.reload()">重新整理</button></div></section>`; return; }
+    }
+    const c = cred();
+    if (pub && c) { try { me = await CS.post({ action: "student", seat: c.seat, pw: c.pw }); } catch (e) { CS.sstore(ME_KEY, null); } }
+    hero(); render();
+    const s = +CS.qs.get("s");                // 掃號碼牌上的 QR Code 進來：直接問密碼
+    if (pub && s && !me && pub.seats.includes(s)) { location.hash = "me"; login(s); }
+  }
+  start();
+})();
+</script>
+</body>
+</html>
