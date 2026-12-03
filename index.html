@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>班級網站</title>
+<title>北政國中 班級網站</title>
 <meta name="description" content="聯絡簿、公佈欄、課表、投票、缺交查詢、班級相簿。">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="stylesheet" href="style.css?v=1">
@@ -230,6 +230,7 @@
   const main = $("main");
   const ME_KEY = "cs-me-" + CLS, ALB_KEY = "cs-album-" + CLS;
   let pub = null, me = null, noApi = false;
+  const SCHOOL = (TT.school || "").replace(/^.*?[市縣]立/, "");  // 臺北市立北政國中 → 北政國中
   CS.countViews($("views"));
 
   if (!CLS) return picker();
@@ -238,7 +239,7 @@
 
   /* ---------- 班級選單（沒有 ?c= 的首頁） ---------- */
   function picker() {
-    document.title = "班級網站";
+    document.title = `${SCHOOL} 班級網站`.trim();
     $("hero").innerHTML = `<div class="banner" aria-hidden="true"></div>
       <div class="who"><img src="assets/avatar.jpg" alt=""><div class="t"><h1>班級網站</h1><div class="sub">${esc(TT.school || "")}　${esc(TT.term || "")}</div></div></div>`;
     const codes = Object.keys(Object.assign({}, TT.classes, CS.CFG.classes)).sort();
@@ -254,7 +255,7 @@
   function hero() {
     const s = (pub && pub.settings) || {};
     const name = s.className || info.name, teacher = s.teacher || info.tutor;
-    document.title = `${CLS} ${name}｜班級網站`;
+    document.title = `${SCHOOL} ${CLS}`.trim();
     const who = me ? `<button class="btn mini me-chip" id="me-chip">👋 ${me.me.seat} 號 ${esc(me.me.name)}</button>` : "";
     $("hero").innerHTML = `<div class="banner" aria-hidden="true"></div>
       <div class="who">${info.avatar ? `<img src="${esc(info.avatar)}" alt="導師頭像">` : ""}
