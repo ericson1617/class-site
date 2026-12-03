@@ -367,7 +367,7 @@
       `<td class="${c ? "" : "blank"}${d + 1 === w ? " today" : ""}${d + 1 === w && i === now ? " now" : ""}">${c ? `<b>${esc(c[0])}</b><span>${esc(c[1] || "")}</span>` : (special() ? "回原班" : "")}</td>`).join("")}</tr>`).join("");
     main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗓️ ${CLS} 課表</h2><span class="muted small">${esc(TT.term || "")}${info.tutor && !pub ? "・導師 " + esc(info.tutor) : ""}</span></div>
       <div style="overflow-x:auto"><table class="tt">${head}${rows}</table></div>
-      ${special() ? `<p class="muted small" style="margin:10px 0 0">空白的節次回原班上課。</p>` : ""}</section>`;
+      </section>`;
   }
 
   /* ---------- 登入（號碼牌） ---------- */
