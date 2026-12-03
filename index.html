@@ -15,7 +15,13 @@
   body { background: transparent; --ink: #12305A; --muted: #56739A; --line: rgba(30, 80, 150, .16); --brand: #1E7FD6; --brand-soft: rgba(30, 127, 214, .14); --accent: #D96A00; }
   #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
   .card { background: rgba(255, 255, 255, .84); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-color: rgba(255, 255, 255, .7); box-shadow: 0 6px 22px rgba(20, 60, 120, .12); }
-  .tt td { background: rgba(230, 245, 255, .8); }
+  .card { background: rgba(255, 255, 255, .96); }
+  .tt td { background: #E6F3FF; border: 1px solid #CFE4F8; }
+  .tt td.blank { background: #F7FBFF; border: 1px dashed #D3E2F2; color: #A9BBD1; font-size: .78rem; }
+  .tt td.today { background: #CFE6FF; border-color: #9CC8F2; }
+  .tt td.blank.today { background: #EAF4FF; }
+  .tt td.now { background: #1E7FD6; border-color: #1E7FD6; color: #fff; }
+  .tt tr.lunch td { border: 0; background: none; }
   .hero .banner { display: block; width: 100%; aspect-ratio: 1672 / 371; border-radius: 16px; background: transparent; }  /* 先留空（透明空氣牆），之後再放新 banner */
   .who h1 { font-family: "Zen Maru Gothic", sans-serif; font-size: 2.4rem; line-height: 1; }
   .who h1 b { color: #12305A; text-shadow: 0 2px 0 #fff, 0 0 18px rgba(255, 255, 255, .9); }
@@ -348,8 +354,8 @@
     const w = CS.weekday(), now = w >= 1 && w <= 5 ? curPeriod() : -1;
     const head = `<tr><th class="per"></th>${[1, 2, 3, 4, 5].map(d => `<th class="${d === w ? "today" : ""}">星期${CS.WEEK[d]}</th>`).join("")}</tr>`;
     const rows = info.grid.map((row, i) => `${i === 4 ? `<tr class="lunch"><td colspan="6">午餐・午休</td></tr>` : ""}<tr><th class="per"><b>${"一二三四五六七"[i]}</b><small>${TT.periods[i][0]}</small></th>${row.map((c, d) =>
-      `<td class="${c ? "" : "blank"}${d + 1 === w ? " today" : ""}${d + 1 === w && i === now ? " now" : ""}">${c ? `<b>${esc(c[0])}</b><span>${esc(c[1] || "")}</span>` : ""}</td>`).join("")}</tr>`).join("");
-    main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗓️ ${CLS} ${esc(info.name)} 課表</h2><span class="muted small">${esc(TT.term || "")}${info.tutor && !pub ? "・導師 " + esc(info.tutor) : ""}</span></div>
+      `<td class="${c ? "" : "blank"}${d + 1 === w ? " today" : ""}${d + 1 === w && i === now ? " now" : ""}">${c ? `<b>${esc(c[0])}</b><span>${esc(c[1] || "")}</span>` : (special() ? "回原班" : "")}</td>`).join("")}</tr>`).join("");
+    main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗓️ ${CLS} 課表</h2><span class="muted small">${esc(TT.term || "")}${info.tutor && !pub ? "・導師 " + esc(info.tutor) : ""}</span></div>
       <div style="overflow-x:auto"><table class="tt">${head}${rows}</table></div>
       <p class="muted small" style="margin:10px 0 0">上課時間：${TT.periods.map((p, i) => `第${"一二三四五六七"[i]}節 ${p[0]}–${p[1]}`).join("、")}${special() ? "<br>空白的節次回原班上課。" : ""}</p></section>`;
   }
