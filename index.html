@@ -22,6 +22,10 @@
   .tt td.blank.today { background: #EAF4FF; }
   .tt td.now { background: #1E7FD6; border-color: #1E7FD6; color: #fff; }
   .tt tr.lunch td { border: 0; background: none; }
+  .tt th.per { width: 92px; text-align: center; line-height: 1.15; }
+  .tt th.per small { display: block; font-variant-numeric: tabular-nums; color: #3D5A80; font-weight: 700; font-size: .8rem; }
+  .tt th.per small br + * {}
+  .tt th.per.cur { background: #1E7FD6; border-radius: 10px; } .tt th.per.cur b, .tt th.per.cur small { color: #fff; }
   .hero .banner { display: block; width: 100%; aspect-ratio: 1672 / 371; border-radius: 16px; background: transparent; }  /* 先留空（透明空氣牆），之後再放新 banner */
   .who h1 { font-family: "Zen Maru Gothic", sans-serif; font-size: 2.4rem; line-height: 1; }
   .who h1 b { color: #12305A; text-shadow: 0 2px 0 #fff, 0 0 18px rgba(255, 255, 255, .9); }
@@ -29,6 +33,11 @@
   .who .motto { color: #B35600; }
   .site-foot { color: #3D5A80; }
   .notice { background: rgba(255, 241, 214, .92); }
+  /* 夜晚（20:00 以後）：頁首文字改亮色，卡片照舊 */
+  html.night .who h1 b { color: #fff; text-shadow: 0 0 18px rgba(120, 150, 255, .6); }
+  html.night .who .sub { color: #D6E0F5; } html.night .who .motto { color: #FFC56B; }
+  html.night .site-foot, html.night .site-foot a { color: #C3CEE6; }
+  html.night .tabs button:not([aria-current]) { background: rgba(255, 255, 255, .9); }
 
   /* 聯絡簿：筆記本 */
   .notebook { position: relative; background: #FFFEF7; border-radius: 6px 18px 18px 6px; padding: 22px 20px 16px 58px; margin-bottom: 14px;
@@ -177,14 +186,15 @@
   .today-list { list-style: none; margin: 0; padding: 0; }
   .today-list li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
   .today-list li.now { color: var(--brand); font-weight: 700; }
-  .today-list .p { width: 3.2em; flex: none; color: var(--muted); font-size: .85rem; }
+  .today-list .p { width: 6.4em; line-height: 1.2; flex: none; color: var(--muted); font-size: .85rem; }
   @media (max-width: 600px) {
     body { font-size: 16px; }
     .who img { width: 58px; height: 58px; }
     .who h1 { font-size: 1.25rem; }
     .tt { border-spacing: 2px; }
-    .tt th.per { width: 44px; }
-    .tt th.per small { display: none; }
+    .tt th.per { width: 48px; }
+    .tt th.per b { font-size: .8rem; }
+    .tt th.per small { font-size: .62rem; }
     .tt td { padding: 4px 1px; height: 50px; }
     .tt td b { font-size: .8rem; }
     .tt td span { font-size: .66rem; }
@@ -209,7 +219,7 @@
 <button class="remind" id="remind" hidden aria-label="缺交查詢"><span class="bell">🔔</span><span class="rt">缺交查詢</span><i id="remind-n" hidden></i></button>
 <div id="modal-root"></div>
 
-<script src="sky.js?v=1"></script>
+<script src="sky.js?v=2"></script>
 <script src="timetable.js?v=1"></script>
 <script src="config.js?v=1"></script>
 <script src="common.js?v=1"></script>
@@ -346,18 +356,18 @@
     if (!info.grid) return `<div class="empty">沒有課表資料</div>`;
     let w = CS.weekday(); const isToday = w >= 1 && w <= 5; if (!isToday) w = 1;
     const now = isToday ? curPeriod() : -1;
-    return `<ul class="today-list">${info.grid.map((row, i) => { const c = row[w - 1]; return `<li class="${i === now ? "now" : ""}"><span class="p">第${"一二三四五六七"[i]}節</span><span>${c ? esc(c[0]) + (c[1] ? ` <span class="muted small">${esc(c[1])}</span>` : "") : `<span class="muted">${special() ? "回原班" : "—"}</span>`}</span></li>`; }).join("")}</ul>`;
+    return `<ul class="today-list">${info.grid.map((row, i) => { const c = row[w - 1]; return `<li class="${i === now ? "now" : ""}"><span class="p">第${"一二三四五六七"[i]}節<br><small>${TT.periods[i][0]}–${TT.periods[i][1]}</small></span><span>${c ? esc(c[0]) + (c[1] ? ` <span class="muted small">${esc(c[1])}</span>` : "") : `<span class="muted">${special() ? "回原班" : "—"}</span>`}</span></li>`; }).join("")}</ul>`;
   }
   function special() { return /激勵|資源/.test(info.name); }
   function renderTT() {
     if (!info.grid) { main.innerHTML = `<section class="card empty">沒有這個班的課表</section>`; return; }
     const w = CS.weekday(), now = w >= 1 && w <= 5 ? curPeriod() : -1;
     const head = `<tr><th class="per"></th>${[1, 2, 3, 4, 5].map(d => `<th class="${d === w ? "today" : ""}">星期${CS.WEEK[d]}</th>`).join("")}</tr>`;
-    const rows = info.grid.map((row, i) => `${i === 4 ? `<tr class="lunch"><td colspan="6">午餐・午休</td></tr>` : ""}<tr><th class="per"><b>${"一二三四五六七"[i]}</b><small>${TT.periods[i][0]}</small></th>${row.map((c, d) =>
+    const rows = info.grid.map((row, i) => `${i === 4 ? `<tr class="lunch"><td colspan="6">午餐・午休</td></tr>` : ""}<tr><th class="per${i === now ? " cur" : ""}"><b>第${"一二三四五六七"[i]}節</b><small>${TT.periods[i][0]}<br>｜<br>${TT.periods[i][1]}</small></th>${row.map((c, d) =>
       `<td class="${c ? "" : "blank"}${d + 1 === w ? " today" : ""}${d + 1 === w && i === now ? " now" : ""}">${c ? `<b>${esc(c[0])}</b><span>${esc(c[1] || "")}</span>` : (special() ? "回原班" : "")}</td>`).join("")}</tr>`).join("");
     main.innerHTML = `<section class="card"><div class="sec-title"><h2>🗓️ ${CLS} 課表</h2><span class="muted small">${esc(TT.term || "")}${info.tutor && !pub ? "・導師 " + esc(info.tutor) : ""}</span></div>
       <div style="overflow-x:auto"><table class="tt">${head}${rows}</table></div>
-      <p class="muted small" style="margin:10px 0 0">上課時間：${TT.periods.map((p, i) => `第${"一二三四五六七"[i]}節 ${p[0]}–${p[1]}`).join("、")}${special() ? "<br>空白的節次回原班上課。" : ""}</p></section>`;
+      ${special() ? `<p class="muted small" style="margin:10px 0 0">空白的節次回原班上課。</p>` : ""}</section>`;
   }
 
   /* ---------- 登入（號碼牌） ---------- */
